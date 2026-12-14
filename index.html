@@ -173,6 +173,10 @@ canvas{border:1px solid var(--line2);box-shadow:0 4px 18px rgba(0,0,0,.4)}
  <div class="side-foot">固件来自官方与开源项目<br>刷机风险自负 · 先备份校准<br>qcmh.us.ci</div>
 </aside>
 <main id="main"></main>
+<div id="connBar" style="position:fixed;top:14px;right:18px;z-index:50;display:flex;gap:10px;align-items:center;background:rgba(13,18,32,.85);border:1px solid var(--line);border-radius:999px;padding:7px 8px 7px 16px;backdrop-filter:blur(8px)">
+<span id="connStat" style="font-size:13px;color:var(--mut)">未连接</span>
+<button class="btn" style="padding:7px 16px" onclick="globalConnect()">🔌 连接机器</button>
+</div>
 </div>
 <script>
 const FLASH1="https://egzumer.github.io/uvtools/";
@@ -438,7 +442,16 @@ function qsWait(cmd,timeout=3000){return new Promise((res,rej)=>{
  qsWaiters.push(w);qsPump();})}
 async function qsSend(data){const w=qsPort.writable.getWriter();await w.write(qsPacket(data));w.releaseLock()}
 async function qsClose(){/* 保持连接，跨模块复用；点「断开连接」才真正关闭 */}
-async function qsDisconnect(){try{await qsReader.cancel()}catch(e){}try{await qsPort.close()}catch(e){}qsPort=null;alert('已断开连接')}
+async function globalConnect(){
+ const st=document.getElementById('connStat');st.textContent='连接中…';
+ const log=m=>{st.textContent=m};
+ try{await qsConnect(()=>{});const v=await qsHello(()=>{});
+  st.textContent='✅ 已连接 '+v;st.style.color='var(--ok)';
+  fetch('/api/log',{method:'POST',body:'[global-connect] 已连接 '+v});
+ }catch(e){st.textContent='❌ 无响应，检查开机/写频线';st.style.color='#ff7b7b';
+  fetch('/api/log',{method:'POST',body:'[global-connect] 失败 '+e});}
+}
+async function qsDisconnect(){try{await qsReader.cancel()}catch(e){}try{await qsPort.close()}catch(e){}qsPort=null;const st=document.getElementById('connStat');if(st){st.textContent='未连接';st.style.color='var(--mut)'}alert('已断开连接')}
 async function qsHello(log){
  await qsSend(new Uint8Array([0x14,0x05,0x04,0x00,0xff,0xff,0xff,0xff]));
  const r=await qsWait(0x15);
