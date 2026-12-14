@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>琼窗电台 · 对讲机固件刷机站</title>
+<meta name="description" content="泉盛 UV-K1/K5/K6、宝锋等对讲机固件下载、网页刷机、开机图与信道写入">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b0f17;--card:#151c2a;--card2:#1b2436;--line:#26324a;--txt:#e8edf6;--mut:#93a3bd;--acc:#ffb020;--acc2:#37c8f5;--bad:#ff5d5d;--ok:#3ddc84}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.55}
+a{color:var(--acc2);text-decoration:none}
+header{padding:22px 16px 10px;text-align:center;background:radial-gradient(600px 220px at 50% -60px,#27406b,transparent)}
+header h1{font-size:26px;letter-spacing:1px}
+header h1 span{color:var(--acc)}
+header p{color:var(--mut);font-size:13px;margin-top:4px}
+.wrap{max-width:880px;margin:0 auto;padding:12px 14px 60px}
+.search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:15px;outline:none}
+.search:focus{border-color:var(--acc)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.chip{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer;font-size:14px}
+.chip.on{background:var(--acc);color:#1a1200;border-color:var(--acc);font-weight:700}
+.brand{margin-top:22px}
+.brand h2{font-size:19px;margin-bottom:10px}
+.brand h2 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.model{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;transition:.15s}
+.model:hover{border-color:var(--acc);transform:translateY(-2px)}
+.model .nm{font-size:17px;font-weight:700}
+.model .ds{color:var(--mut);font-size:12px;margin-top:3px;min-height:34px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;margin-top:8px}
+.tag.web{background:#123324;color:var(--ok);border:1px solid #1f5c3d}
+.tag.dl{background:#2a2410;color:var(--acc);border:1px solid #5c4a1f}
+#detail{display:none}
+.back{display:inline-block;margin:8px 0 14px;color:var(--acc);cursor:pointer;font-size:15px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.panel h3{font-size:17px;margin-bottom:10px}
+.panel h3 .n{color:var(--acc)}
+.warn{border-color:#5c2b2b;background:#241416}
+.warn b{color:var(--bad)}
+ol.steps{padding-left:22px}
+ol.steps li{margin:6px 0}
+.fw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.fw:last-child{border-bottom:none}
+.fw .t{font-weight:700}
+.fw .d{color:var(--mut);font-size:13px}
+.btn{display:inline-block;padding:9px 16px;border-radius:10px;background:var(--acc);color:#1a1200;font-weight:700;font-size:14px;border:none;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--acc2);border:1px solid var(--line)}
+iframe.flash{width:100%;height:560px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.note{color:var(--mut);font-size:13px}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
+.kbd{background:var(--card2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>📻 琼窗<span>电台</span></h1>
+<p>对讲机固件下载 · 网页刷机 · 开机图 · 信道写入</p>
+</header>
+<div class="wrap">
+<div id="home">
+<input class="search" id="q" placeholder="🔍 搜型号，比如 K5、UV-5R、宝锋…">
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+<div class="panel warn" style="margin-top:24px">
+<h3>⚠️ 刷机前必读</h3>
+<p>刷机有变砖风险，务必<b>先备份校准数据</b>再刷；固件必须和机器的<b>硬件版本</b>对上（尤其泉盛 K 系列分 DP32G030 老版和 PY32F071 新版，刷错直接变砖）。网页刷机需要<b>电脑版 Chrome / Edge</b> + 写频线，手机浏览器刷不了。刷机期间不要拔线、不要断电。本站固件均来自官方与开源项目，链接直达原作者发布页。</p>
+</div>
+</div>
+<div id="detail"></div>
+</div>
+<footer>琼窗电台 qcmh.us.ci · 固件版权归各原作者 · 刷机风险自负</footer>
+<script>
+const FLASH1="https://egzumer.github.io/uvtools/";
+const FLASH2="https://armel.github.io/uvtools2/?mode=flash";
+const DUMP2="https://armel.github.io/uvtools2/?mode=dump";
+const STUDIO="https://armel.github.io/uvstudio/";
+const CHIRP="https://chirp.danplanet.com/projects/chirp/wiki/Home";
+const UVMOD="https://whosmatt.github.io/uvmod/";
+
+const DATA=[
+{brand:"泉盛",en:"Quansheng",models:[
+ {id:"uv-k1",name:"UV-K1",desc:"PY32F071 新主控 · 中文固件",web:2,
+  hw:"UV-K1 全部为 PY32F071 主控，用 uvtools2 网页刷机。注意与老版 K5/K6（DP32G030）固件不通用。",
+  fw:[
+   ["八荒固件（中文）","专为 K1/K6 V3 打造的中文固件，需另刷中文字体","https://github.com/hyggx/bahuang-firmware/releases"],
+   ["F4HWN Fusion","开源固件，频谱/航空频段/功能最全","https://github.com/armel/uv-k1-k5v3-firmware-custom/releases"],
+   ["中文版（qbs524）","F4HWN 中文汉化分支","https://github.com/qbs524/uv-k1-k5v3-firmware-custom-main-chn"],
+   ["官方原版固件","泉盛官网下载页（按硬件版本选包）","https://en.qsfj.com/products/3002"]],
+  boot:["八荒中文字体刷写页","刷 cjk_font.bin 后界面变中文","https://hyggx.github.io/bahuang-firmware/"]},
+ {id:"uv-k5-v1",name:"UV-K5 / K5(8) 老版",desc:"DP32G030 主控 · 经典刷机机",web:1,
+  hw:"老版主控 DP32G030。判断方法：看固件版本号，2.01.xx 是老版。2025 年底后生产的新机多为 V3（PY32），别刷错！",
+  fw:[
+   ["F4HWN v4.3","老版最终版，五种口味（频谱/广播/救援/基础/游戏）","https://github.com/armel/uv-k5-firmware-custom/releases/"],
+   ["egzumer v0.22","经典入门固件，菜单简单","https://github.com/egzumer/uv-k5-firmware-custom/releases"],
+   ["官方原版固件","2.01.xx 系列，刷回原厂用","https://en.qsfj.com/products/3268"]],
+  boot:["UVMod 自定义","改开机图/频率范围生成固件","https://whosmatt.github.io/uvmod/"]},
+ {id:"uv-k5-v3",name:"UV-K5 / K6 新版 V3",desc:"PY32F071 主控 · 2025年底后新机",web:2,
+  hw:"新版主控 PY32F071，固件版本号 7.00.xx。用 uvtools2 刷机，老版固件刷进来会变砖。",
+  fw:[
+   ["八荒固件（中文）","中文界面，需另刷中文字体","https://github.com/hyggx/bahuang-firmware/releases"],
+   ["F4HWN Fusion v6","新版主力开源固件","https://github.com/armel/uv-k1-k5v3-firmware-custom/releases"],
+   ["官方原版固件","7.00.xx 系列 V3 包","https://en.qsfj.com/products/3268"]],
+  boot:["八荒中文字体刷写页","刷 cjk_font.bin 后界面变中文","https://hyggx.github.io/bahuang-firmware/"]},
+ {id:"uv-k6-v1",name:"UV-K6 老版",desc:"DP32G030 主控 · 与 K5 老版同固件",web:1,
+  hw:"2025 年 11 月前生产的 K6 多为 DP32G030，与 UV-K5 老版共用固件；之后的 K6 是 V3 新版，去看「UV-K5/K6 新版 V3」。",
+  fw:[
+   ["F4HWN v4.3","五种口味任选","https://github.com/armel/uv-k5-firmware-custom/releases/"],
+   ["egzumer v0.22","经典入门固件","https://github.com/egzumer/uv-k5-firmware-custom/releases"],
+   ["官方原版固件","3.00.xx 系列","https://en.qsfj.com/products/3002"]],
+  boot:["UVMod 自定义","改开机图/频率范围生成固件","https://whosmatt.github.io/uvmod/"]},
+ {id:"tk11",name:"TK11",desc:"泉盛新款 · 官方软件升级",web:0,
+  hw:"TK11 无社区网页刷机，用官方升级程序 + 固件包，下载后在电脑上刷。",
+  fw:[["官方固件与写频软件","泉盛官网产品页下载","https://en.qsfj.com/"]],
+  boot:null},
+]},
+{brand:"宝锋",en:"Baofeng",models:[
+ {id:"uv-5r",name:"UV-5R 系列",desc:"经典机型 · CHIRP 写频",web:0,
+  hw:"UV-5R 家族型号极多（5R/5RA/5RB/5RE/F8HP…），固件互不通用且官方很少放固件，一般只写频不刷机。刷机前务必核对机身标签的准确型号。",
+  fw:[["官方软件与手册","BTECH 宝锋官方支持站（按型号搜）","https://baofengtech.com/support/"]],
+  boot:null},
+ {id:"uv-82",name:"UV-82",desc:"双 PTT · CHIRP 写频",web:0,
+  hw:"以写频为主，固件升级走官方软件，型号必须对准。",
+  fw:[["官方软件与手册","BTECH 宝锋官方支持站","https://baofengtech.com/support/"]],
+  boot:null},
+ {id:"bf-888s",name:"BF-888S",desc:"单段机 · 电脑写频",web:0,
+  hw:"无屏幕单段机，只能用写频线 + 软件改频率，无固件可刷。",
+  fw:[["官方软件与手册","BTECH 宝锋官方支持站","https://baofengtech.com/support/"]],
+  boot:null},
+ {id:"dm-1701",name:"DM-1701 / DM-1702",desc:"DMR 数字机 · OpenGD77",web:0,
+  hw:"可刷开源 OpenGD77 固件（功能大增），用电脑端工具刷，刷前备份原厂固件与校准。",
+  fw:[["OpenGD77 固件","开源 DMR 固件项目","https://www.opengd77.com/"],
+      ["官方软件与手册","BTECH 宝锋官方支持站","https://baofengtech.com/support/"]],
+  boot:null},
+]},
+{brand:"其他品牌",en:"More",models:[
+ {id:"anytone",name:"AnyTone AT-D878UV / D168UV",desc:"DMR 机 · 官方 CPS 升级",web:0,
+  hw:"固件与 CPS 必须同版本配套，用官方软件升级，升级前导出代码插头备份。",
+  fw:[["AnyTone 官方下载","固件 / CPS / 驱动","https://www.anytone.net/download"]],
+  boot:null},
+ {id:"wouxun",name:"欧讯 KG-UV9D / UV8D",desc:"官方软件写频升级",web:0,
+  hw:"用欧讯官方写频软件，固件按准确型号下载。",
+  fw:[["欧讯官方站","产品与软件下载","https://www.wouxun.com/"]],
+  boot:null},
+ {id:"opengd77",name:"Radioddity GD-77 / RD-5R",desc:"OpenGD77 开源固件",web:0,
+  hw:"刷 OpenGD77 后功能大幅增强，电脑端工具刷机，先备份。",
+  fw:[["OpenGD77 固件","开源 DMR 固件项目","https://www.opengd77.com/"]],
+  boot:null},
+]},
+];
+
+const $=s=>document.querySelector(s);
+let curBrand="全部";
+function brands(){return ["全部",...DATA.map(b=>b.brand)]}
+function renderChips(){
+ $("#chips").innerHTML=brands().map(b=>`<div class="chip ${b===curBrand?'on':''}" onclick="curBrand='${b}';renderChips();renderList()">${b}</div>`).join("");
+}
+function renderList(){
+ const q=$("#q").value.trim().toLowerCase();
+ let html="";
+ for(const b of DATA){
+  if(curBrand!=="全部"&&b.brand!==curBrand)continue;
+  const ms=b.models.filter(m=>!q||(b.brand+m.name+m.desc).toLowerCase().includes(q));
+  if(!ms.length)continue;
+  html+=`<div class="brand"><h2>${b.brand}<small>${b.en}</small></h2><div class="grid">`+
+   ms.map(m=>`<div class="model" onclick="openModel('${m.id}')">
+     <div class="nm">${m.name}</div><div class="ds">${m.desc}</div>
+     <span class="tag ${m.web?'web':'dl'}">${m.web?'🌐 网页直接刷':'⬇️ 固件/软件下载'}</span></div>`).join("")+
+   `</div></div>`;
+ }
+ $("#list").innerHTML=html||'<p class="note" style="margin-top:20px">没找到这个型号，换个关键词试试。</p>';
+}
+function findModel(id){for(const b of DATA)for(const m of b.models)if(m.id===id)return{brand:b.brand,m}}
+function openModel(id){
+ const {brand,m}=findModel(id);
+ const flashUrl=m.web===1?FLASH1:m.web===2?FLASH2:null;
+ let h=`<span class="back" onclick="goHome()">← 返回全部机型</span>
+ <div class="panel"><h3 style="font-size:22px">${brand} ${m.name}</h3><p class="note">${m.desc}</p></div>
+ <div class="panel warn"><h3>🔎 先确认硬件版本</h3><p>${m.hw}</p></div>
+ <div class="panel"><h3><span class="n">1</span> 固件下载</h3>`+
+ m.fw.map(f=>`<div class="fw"><div><div class="t">${f[0]}</div><div class="d">${f[1]}</div></div>
+   <a class="btn ghost" href="${f[2]}" target="_blank" rel="noopener">去下载</a></div>`).join("")+`</div>`;
+ if(m.web){
+  h+=`<div class="panel"><h3><span class="n">2</span> 网页刷机（电脑 Chrome / Edge）</h3>
+  <ol class="steps">
+   <li><b>先备份校准数据</b>：机器正常开机连电脑，${m.web===2?`<a href="${DUMP2}" target="_blank" rel="noopener">打开备份页</a>导出 calibration.dat 保存好`:`在下方刷机工具里先做 Backup / 校准备份`}。</li>
+   <li>下载好上面选定的固件 .bin 文件。</li>
+   <li>关机，<span class="kbd">按住 PTT</span> 不放再开机，顶部 LED 亮起 = 进入刷机模式，再插 USB 写频线。</li>
+   <li>在下方工具里选择固件文件 → 点刷机/写入 → 选择串口，等待进度走完。</li>
+   <li>刷完自动重启。从原厂固件刷过来的，建议恢复一次出厂（按住 PTT+侧键1 开机进隐藏菜单），信道重新写。</li>
+  </ol>
+  <p style="margin:12px 0"><a class="btn" href="${flashUrl}" target="_blank" rel="noopener">🚀 打开刷机工具（新窗口，推荐）</a></p>
+  <p class="note">也可以直接在下面这个框里刷（社区开源工具 uvtools${m.web===2?"2":""}，与本站同页运行；若框内选串口没反应，用上面按钮新窗口打开）：</p>
+  <iframe class="flash" src="${flashUrl}" allow="serial; usb" loading="lazy"></iframe></div>`;
+ }else{
+  h+=`<div class="panel"><h3><span class="n">2</span> 刷机方式</h3>
+  <p>这个机型没有社区网页刷机工具，需要下载官方/开源固件包，在电脑上用对应软件刷。步骤：备份原厂数据 → 核对准确型号与硬件版本 → 按软件提示进入升级模式刷入 → 刷完恢复出厂并重新写频。</p></div>`;
+ }
+ h+=`<div class="panel"><h3><span class="n">3</span> 开机图 / 中文字体</h3>`+
+ (m.boot?`<div class="fw"><div><div class="t">${m.boot[0]}</div><div class="d">${m.boot[1]}</div></div>
+   <a class="btn ghost" href="${m.boot[2]}" target="_blank" rel="noopener">打开</a></div>`
+  :`<p class="note">该机型暂无开机图自定义工具；泉盛 K 系列支持开机图与中文字体刷写。</p>`)+`</div>
+ <div class="panel"><h3><span class="n">4</span> 信道写入（写频）</h3>
+ <div class="fw"><div><div class="t">UV Studio 网页写频</div><div class="d">泉盛 K 系列网页版写频/备份工具</div></div>
+  <a class="btn ghost" href="${STUDIO}" target="_blank" rel="noopener">打开</a></div>
+ <div class="fw"><div><div class="t">CHIRP 写频软件</div><div class="d">免费开源，支持宝锋/泉盛等绝大多数机型（注意选对应固件的驱动）</div></div>
+  <a class="btn ghost" href="${CHIRP}" target="_blank" rel="noopener">下载</a></div>
+ <p class="note" style="margin-top:8px">写频前先读出机器现有信道存档备份，再写入新信道。</p></div>`;
+ $("#detail").innerHTML=h;
+ $("#home").style.display="none";$("#detail").style.display="block";
+ window.scrollTo(0,0);
+}
+function goHome(){$("#detail").style.display="none";$("#home").style.display="block";window.scrollTo(0,0)}
+$("#q").addEventListener("input",renderList);
+renderChips();renderList();
+</script>
+</body>
+</html>
