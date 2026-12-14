@@ -922,7 +922,7 @@ async function dtmfRead(){const{log}=modLog('dtmf');
  try{await qsConnect(log);await qsHello(log);const b=await eeReadRange(0x1c00,256);
   document.getElementById('dtmfList').innerHTML=Array.from({length:16},(_,i)=>{const c=b.subarray(i*16,i*16+16);
    const empty=c[0]===0xff;
-   return `<div style="display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:nowrap;min-width:1560px"><span style="width:34px;flex:0 0 34px">${i+1}</span>${inp('dtN'+i,empty?'':gbkDecode(c.slice(0,8)).replace(/"/g,''),120)}${inp('dtI'+i,empty?'':new TextDecoder().decode(c.slice(8,11)).replace(/\0/g,''),70)}`)}).join('');
+   return row(`<span style="width:34px">${i+1}</span>${inp('dtN'+i,empty?'':gbkDecode(c.slice(0,8)).replace(/"/g,''),120)}${inp('dtI'+i,empty?'':new TextDecoder().decode(c.slice(8,11)).replace(/\0/g,''),70)}`)}).join('');
   log('✅ 已读取（名字和 ID 都清空=删除）');
  }catch(e){log('❌ '+e)}finally{await qsClose();}}
 async function dtmfWrite(){const{log}=modLog('dtmf');if(!confirm('确定写入 DTMF 联系人？'))return;
