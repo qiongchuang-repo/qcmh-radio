@@ -113,10 +113,10 @@ const MODULES=[
  ["🔁","Bootloader 工具","多固件引导相关工具（进阶）",K5+"#/tool/bl"],
 ];
 function modulesHtml(){
- return `<div class="grid">`+MODULES.map(x=>`<a class="model" href="${x[3]}" target="_blank" rel="noopener" style="color:var(--txt)">
+ return `<div class="grid">`+MODULES.map((x,i)=>`<div class="model" onclick="openModule(${i})">
   <div class="nm">${x[0]} ${x[1]}</div><div class="ds">${x[2]}</div>
-  <span class="tag web">打开模块 →</span></a>`).join("")+`</div>
- <p class="note" style="margin-top:10px">以上模块由社区开源工具 K5Web 提供（电脑 Chrome 打开，机器正常开机连接；只有「固件升级」需要按住 PTT 开机进升级模式）。</p>`;
+  <span class="tag web">打开模块 →</span></div>`).join("")+`</div>
+ <p class="note" style="margin-top:10px">连接/备份/还原/固件升级为本站自研工具，直接在本页操作；其余模块在本站页面内嵌运行。电脑 Chrome 打开，机器正常开机连接；只有「固件升级」需要按住 PTT 开机进升级模式。</p>`;
 }
 
 const DATA=[
@@ -238,8 +238,9 @@ function openModule(i){
  const x=MODULES[i];curNav="mod"+i;renderNav();
  $("#main").innerHTML=`<div class="panel warn"><h3>⚠️ 操作前先备份</h3><p>刷固件、写字库、改设置前，先在「备份 / 还原」模块里<b>备份配置与校准数据</b>；操作期间不要拔线、不要断电。</p></div>
  <div class="panel"><h3 style="font-size:22px">${x[0]} ${x[1]}</h3><p class="note">${x[2]}</p>
- <p class="note" style="margin-top:8px">直接在下面框里操作（K5Web，电脑 Chrome；机器正常开机连接，只有固件升级需按住 PTT 开机）。</p></div>
- <iframe class="flash" src="${x[3]}" allow="serial; usb" loading="lazy"></iframe>`;
+ </div>`+(i===0?toolHtml('connect'):i===1?toolHtml('flash'):i===2?toolHtml('backup')+toolHtml('restore'):
+ `<p class="note" style="margin:8px 0">此模块暂在本站页面内嵌运行（电脑 Chrome；机器正常开机连接）：</p>
+ <iframe class="flash" src="${x[3]}" allow="serial; usb" loading="lazy"></iframe>`);
  window.scrollTo(0,0);
 }
 function findModel(id){for(const b of DATA)for(const m of b.models)if(m.id===id)return{brand:b.brand,m}}
@@ -263,8 +264,9 @@ function openModel(id){
    <li>在下方工具里选择固件文件 → 点刷机/写入 → 选择串口，等待进度走完。</li>
    <li>刷完自动重启。从原厂固件刷过来的，建议恢复一次出厂（按住 PTT+侧键1 开机进隐藏菜单），信道重新写。</li>
   </ol>
-  <p class="note">直接在下面这个框里刷（社区开源工具 ${flashName}，与本站同页运行）：</p>
-  <iframe class="flash" src="${flashUrl}" allow="serial; usb" loading="lazy"></iframe></div>`;
+  </div>`+(m.web===1?toolHtml('backup')+toolHtml('flash'):
+  `<div class="panel"><p class="note">直接在下面这个框里刷（社区开源工具 ${flashName}，与本站同页运行）：</p>
+  <iframe class="flash" src="${flashUrl}" allow="serial; usb" loading="lazy"></iframe></div>`);
  }else{
   h+=`<div class="panel"><h3><span class="n">2</span> 刷机方式</h3>
   <p>这个机型没有社区网页刷机工具，需要下载官方/开源固件包，在电脑上用对应软件刷。步骤：备份原厂数据 → 核对准确型号与硬件版本 → 按软件提示进入升级模式刷入 → 刷完恢复出厂并重新写频。</p></div>`;
@@ -285,6 +287,142 @@ function openModel(id){
 }
 $("#q").addEventListener("input",()=>{if(curNav!=="home")goHome();else renderList()});
 goHome();
+// ===== 琼窗电台自研串口工具（协议参考开源 uvtools/k5prog）=====
+const QS_XOR=[0x16,0x6c,0x14,0xe6,0x2e,0x91,0x0d,0x40,0x21,0x35,0xd5,0x40,0x13,0x03,0xe9,0x80];
+function qsXor(d){const o=new Uint8Array(d);for(let i=0;i<o.length;i++)o[i]^=QS_XOR[i%16];return o}
+function qsCrc(d){let crc=0;for(const b of d){crc^=b<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);crc&=0xffff}return crc}
+function qsPacket(data){const crc=qsCrc(data);const body=qsXor(new Uint8Array([...data,crc&0xff,crc>>8]));
+ return new Uint8Array([0xab,0xcd,data.length&0xff,data.length>>8,...body,0xdc,0xba])}
+let qsPort=null,qsReader=null,qsBuf=new Uint8Array(),qsWaiters=[];
+async function qsConnect(log){
+ if(!('serial' in navigator))throw '此浏览器不支持 Web Serial，请用电脑版 Chrome / Edge';
+ qsPort=await navigator.serial.requestPort();
+ await qsPort.open({baudRate:38400});
+ qsBuf=new Uint8Array();qsWaiters=[];
+ qsReader=qsPort.readable.getReader();
+ (async()=>{try{while(true){const{value,done}=await qsReader.read();if(done)break;
+   qsBuf=new Uint8Array([...qsBuf,...value]);qsPump();}}catch(e){}})();
+ log('串口已打开（38400）');
+}
+function qsPump(){
+ while(true){
+  while(qsBuf.length&&qsBuf[0]!==0xab)qsBuf=qsBuf.slice(1);
+  if(qsBuf.length<4)return;
+  if(qsBuf[1]!==0xcd){qsBuf=qsBuf.slice(1);continue}
+  const len=qsBuf[2]|(qsBuf[3]<<8),total=len+8;
+  if(qsBuf.length<total)return;
+  const pkt=qsBuf.slice(0,total);qsBuf=qsBuf.slice(total);
+  if(pkt[len+6]!==0xdc||pkt[len+7]!==0xba)continue;
+  const data=qsXor(pkt.slice(4,4+len+2)).slice(0,len);
+  const i=qsWaiters.findIndex(w=>w.cmd===data[0]);
+  if(i>=0){const w=qsWaiters.splice(i,1)[0];clearTimeout(w.t);w.res(data)}
+ }
+}
+function qsWait(cmd,timeout=3000){return new Promise((res,rej)=>{
+ const w={cmd,res,t:setTimeout(()=>{qsWaiters=qsWaiters.filter(x=>x!==w);rej('等待机器响应超时（检查是否开机/刷机模式、写频线是否插到底）')},timeout)};
+ qsWaiters.push(w);qsPump();})}
+async function qsSend(data){const w=qsPort.writable.getWriter();await w.write(qsPacket(data));w.releaseLock()}
+async function qsClose(){try{await qsReader.cancel()}catch(e){}try{await qsPort.close()}catch(e){}qsPort=null}
+async function qsHello(log){
+ await qsSend(new Uint8Array([0x14,0x05,0x04,0x00,0xff,0xff,0xff,0xff]));
+ const r=await qsWait(0x15);
+ const v=new TextDecoder().decode(r.slice(4,20)).split('\0')[0];
+ log('已连接，机器固件版本：'+v);return v;
+}
+async function qsEeRead(addr,size){
+ await qsSend(new Uint8Array([0x1b,0x05,0x08,0x00,addr&0xff,addr>>8,size,0x00,0xff,0xff,0xff,0xff]));
+ const r=await qsWait(0x1c);
+ if(r[6]!==size)throw 'EEPROM 读取回复长度不对';
+ return r.slice(8,8+size);
+}
+async function qsEeWrite(addr,data){
+ const pkt=new Uint8Array(12+data.length);
+ pkt.set([0x1d,0x05,(8+data.length)&0xff,(8+data.length)>>8,addr&0xff,addr>>8,data.length,0x01,0xff,0xff,0xff,0xff]);
+ pkt.set(data,12);
+ await qsSend(pkt);
+ await qsWait(0x1e);
+}
+const FW_XOR=[0x47,0x22,0xc0,0x52,0x5d,0x57,0x48,0x94,0xb1,0x60,0x60,0xdb,0x6f,0xe3,0x4c,0x7c,0xd8,0x4a,0xd6,0x8b,0x30,0xec,0x25,0xe0,0x4c,0xd9,0x00,0x7f,0xbf,0xe3,0x54,0x05,0xe9,0x3a,0x97,0x6b,0xb0,0x6e,0x0c,0xfb,0xb1,0x1a,0xe2,0xc9,0xc1,0x56,0x47,0xe9,0xba,0xf1,0x42,0xb6,0x67,0x5f,0x0f,0x96,0xf7,0xc9,0x3c,0x84,0x1b,0x26,0xe1,0x4e,0x3b,0x6f,0x66,0xe6,0xa0,0x6a,0xb0,0xbf,0xc6,0xa5,0x70,0x3a,0xba,0x18,0x9e,0x27,0x1a,0x53,0x5b,0x71,0xb1,0x94,0x1e,0x18,0xf2,0xd6,0x81,0x02,0x22,0xfd,0x5a,0x28,0x91,0xdb,0xba,0x5d,0x64,0xc6,0xfe,0x86,0x83,0x9c,0x50,0x1c,0x73,0x03,0x11,0xd6,0xaf,0x30,0xf4,0x2c,0x77,0xb2,0x7d,0xbb,0x3f,0x29,0x28,0x57,0x22,0xd6,0x92,0x8b];
+function fwUnpack(enc,log){
+ const body=enc.slice(0,-2),crcGot=enc[enc.length-2]|(enc[enc.length-1]<<8);
+ if(qsCrc(body)!==crcGot)log('⚠️ 固件 CRC 校验未通过，可能不是可刷的 packed .bin，请确认文件');
+ const dec=new Uint8Array(body);for(let i=0;i<dec.length;i++)dec[i]^=FW_XOR[i%128];
+ const version=dec.slice(0x2000,0x2010);
+ const out=new Uint8Array(dec.length-16);
+ out.set(dec.subarray(0,0x2000));out.set(dec.subarray(0x2010),0x2000);
+ log('固件版本标识：'+new TextDecoder().decode(version).split('\0')[0]+'，大小 '+out.length+' 字节');
+ return{fw:out,version};
+}
+async function qsFlash(fw,version,log,prog){
+ if(fw.length>0xefff)throw '固件太大（>'+0xefff+' 字节），中止';
+ log('等待机器进入刷机模式（按住 PTT 开机，手电筒常亮）…');
+ const ready=await qsWait(0x18,15000);
+ const bl=new TextDecoder().decode(ready.slice(0x14,0x14+7));
+ log('检测到刷机模式，Bootloader：'+bl);
+ await qsSend(new Uint8Array([0x30,0x05,0x10,0x00,...version]));
+ const resp=await qsWait(0x18,5000);
+ if(version[0]!==0x2a&&resp[0x14]!==version[0])
+   throw '版本不匹配：机器要求版本头 '+String.fromCharCode(resp[0x14])+'，固件是 '+String.fromCharCode(version[0])+'，已中止（防刷错变砖）';
+ log('版本校验通过，开始刷写…');
+ const finalAddr=(fw.length+0xff)&~0xff;
+ for(let i=0;i<fw.length;i+=0x100){
+  const block=new Uint8Array(0x100);block.set(fw.subarray(i,i+0x100));
+  const cmd=new Uint8Array(16+0x100);
+  cmd.set([0x19,0x05,0x0c,0x01,0x8a,0x8d,0x9f,0x1d,i>>8,i&0xff,finalAddr>>8,0x00,0x01,0x00,0x00,0x00]);
+  cmd.set(block,16);
+  await qsSend(cmd);
+  await qsWait(0x1a,5000);
+  prog(Math.min(100,Math.round((i+0x100)/fw.length*100)));
+ }
+ log('✅ 刷写完成，机器将自动重启');
+}
+function toolHtml(mode){
+ return `<div class="panel"><h3>🛠️ 本站工具（不跳转）</h3>
+ <p class="note">${mode==='flash'?'选择固件 .bin（512KB 扩容版选 LOSEHU H 后缀），机器按住 PTT 开机进刷机模式后点开始。':'机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。'}</p>
+ ${mode==='flash'?'<p style="margin:10px 0"><input type="file" id="fwFile" accept=".bin"></p>':''}
+ ${mode==='restore'?'<p style="margin:10px 0"><input type="file" id="bkFile" accept=".bin"></p>':''}
+ <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?'🔌 连接机器':mode==='backup'?'💾 备份配置+校准（8KB）':mode==='restore'?'♻️ 还原备份':'⬆️ 开始刷机'}</button></p>
+ <div style="background:var(--card2);border-radius:8px;height:10px;overflow:hidden"><div id="toolProg" style="height:100%;width:0;background:var(--acc);transition:.2s"></div></div>
+ <pre id="toolLog" style="white-space:pre-wrap;color:var(--mut);font-size:13px;margin-top:10px;min-height:40px"></pre></div>`;
+}
+async function runTool(mode){
+ const logEl=document.getElementById('toolLog'),progEl=document.getElementById('toolProg');
+ const log=m=>{logEl.textContent+=m+'\n'};
+ const prog=p=>{progEl.style.width=p+'%'};
+ logEl.textContent='';prog(0);
+ try{
+  await qsConnect(log);
+  if(mode==='connect'){await qsHello(log);log('连接正常，可以去备份或刷机了');}
+  else if(mode==='backup'){
+   await qsHello(log);
+   const buf=new Uint8Array(0x2000);
+   for(let i=0;i<0x2000;i+=0x80){buf.set(await qsEeRead(i,0x80),i);prog(Math.round(i/0x2000*100))}
+   prog(100);
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([buf]));a.download='qcmh-backup-'+new Date().toISOString().slice(0,10)+'.bin';a.click();
+   log('✅ 备份完成，文件已下载（配置+校准 8KB），存好它');
+  }else if(mode==='restore'){
+   const f=document.getElementById('bkFile').files[0];
+   if(!f)throw '先选择备份 .bin 文件';
+   const buf=new Uint8Array(await f.arrayBuffer());
+   if(buf.length!==0x2000)throw '备份文件应为 8192 字节，当前 '+buf.length;
+   if(!confirm('确定把备份写回机器？信道和设置会被覆盖。'))throw '已取消';
+   await qsHello(log);
+   for(let i=0;i<0x2000;i+=0x80){await qsEeWrite(i,buf.subarray(i,i+0x80));prog(Math.round(i/0x2000*100))}
+   prog(100);
+   await qsSend(new Uint8Array([0xdd,0x05]));
+   log('✅ 还原完成，机器重启中');
+  }else if(mode==='flash'){
+   const f=document.getElementById('fwFile').files[0];
+   if(!f)throw '先选择固件 .bin 文件';
+   if(!confirm('确认固件与机器硬件版本对得上？刷错可能变砖。'))throw '已取消';
+   const enc=new Uint8Array(await f.arrayBuffer());
+   const{fw,version}=fwUnpack(enc,log);
+   await qsFlash(fw,version,log,prog);
+  }
+ }catch(e){log('❌ '+e)}
+ finally{await qsClose()}
+}
 </script>
 </body>
 </html>
