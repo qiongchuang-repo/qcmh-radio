@@ -609,7 +609,7 @@ function modPanel(id,inner){return `<div class="panel"><h3>🛠️ 本站工具<
  <pre id="ml-${id}" style="white-space:pre-wrap;color:var(--mut);font-size:13px;margin-top:10px;min-height:40px"></pre>
  <p class="note">EEPROM 布局依据 LOSEHU 开源固件源码核实；本站自研功能尚未经真机逐项验证，写入前请先备份，写完在机器上核对。</p></div>`}
 function modLog(id){const el=document.getElementById('ml-'+id),pr=document.getElementById('mp-'+id);
- el.textContent='';return{log:m=>{el.textContent+=m+'\n'},prog:p=>{pr.style.width=Math.min(100,p)+'%'}}}
+ el.textContent='';return{log:m=>{el.textContent+=m+'\n';clearTimeout(el._st);el._st=setTimeout(()=>shipLog('ml-'+id),1500)},prog:p=>{pr.style.width=Math.min(100,p)+'%'}}}
 const inp=(id,v,w)=>`<input id="${id}" value="${v??''}" style="width:${w||90}px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit">`;
 const sel=(id,opts,v)=>`<select id="${id}" style="padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit">`+
  opts.map((o,i)=>`<option value="${i}"${i===v?' selected':''}>${o}</option>`).join('')+`</select>`;
@@ -631,7 +631,7 @@ async function chRead(){const{log,prog}=modLog('ch');
    h+=row(`<span style="width:34px">${i+1}</span>${inp('chN'+i,nm.replace(/"/g,''),110)}${inp('chR'+i,rx===0xffffffff?'':(rx/100000).toFixed(5),105)}<span>→TX</span>${inp('chT'+i,tx?(tx/100000).toFixed(5):'',105)}
    ${sel('chP'+i,['低功率','中功率','高功率'],(c[12]>>2)&3)}<label><input type="checkbox" id="chW'+i+'" ${c[12]&2?'checked':''}> 窄带</label>`)}
   document.getElementById('chList').innerHTML=h;prog(100);log('✅ 已读取 200 信道，改完点「写入改动」（清空 RX 频率=删除信道）');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 async function chWrite(){const{log,prog}=modLog('ch');if(!chData){log('❌ 先读取信道');return}
  if(!confirm('确定把改动写入机器？'))return;
  try{await qsConnect(log);await qsHello(log);let n=0;
@@ -661,7 +661,7 @@ async function chWrite(){const{log,prog}=modLog('ch');if(!chData){log('❌ 先�
     chData.chans.set(c,i*16);chData.names.set(nameB,i*16);n++}
    prog(Math.round(i/200*100))}
   prog(100);log('✅ 写入完成，共改动 '+n+' 个信道');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 
 // --- 收音机 ---
 function fmHtml(){return modPanel('fm',`<p class="note">FM 收音机 20 个频道（64.0–108.0 MHz，清空=删除）。</p>
@@ -672,7 +672,7 @@ async function fmRead(){const{log}=modLog('fm');
   document.getElementById('fmList').innerHTML=Array.from({length:20},(_,i)=>{
    const v=b[i*2]|b[i*2+1]<<8;return row(`<span style="width:34px">${i+1}</span>${inp('fm'+i,v===0xffff?'':(v/10).toFixed(1),90)}<span>MHz</span>`)}).join('');
   log('✅ 已读取');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 async function fmWrite(){const{log}=modLog('fm');if(!confirm('确定写入收音机频道？'))return;
  try{await qsConnect(log);await qsHello(log);const b=new Uint8Array(40);
   for(let i=0;i<20;i++){const s=document.getElementById('fm'+i).value.trim();
@@ -680,7 +680,7 @@ async function fmWrite(){const{log}=modLog('fm');if(!confirm('确定写入收音
    if(s&&(v<640||v>=1080))throw '频道 '+(i+1)+' 频率超出 64.0–107.9';
    b[i*2]=v&255;b[i*2+1]=v>>8}
   await eeWriteRange(0xe40,b);log('✅ 写入完成');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 
 // --- MDC ---
 function mdcHtml(){return modPanel('mdc',`<p class="note">MDC1200 联系人最多 21 条，名字只能英文/数字（固件限制，最多 14 字符）。本机 MDC ID 一并读写。</p>
@@ -694,7 +694,7 @@ async function mdcRead(){const{log}=modLog('mdc');
    const id=c[0]<<8|c[1],nm=new TextDecoder().decode(c.slice(2,16)).trim();
    h+=row(`<span style="width:34px">${i+1}</span>${inp('mdcI'+i,id&&id!==0xffff?id:'',80)}${inp('mdcN'+i,nm.replace(/"/g,''),150)}`)}
   document.getElementById('mdcList').innerHTML=h;log('✅ 已读取（ID 留空=删除该条）');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 async function mdcWrite(){const{log}=modLog('mdc');if(!confirm('确定写入 MDC 联系人？'))return;
  try{await qsConnect(log);await qsHello(log);const items=[];
   for(let i=0;i<21;i++){const idS=document.getElementById('mdcI'+i).value.trim();if(!idS)continue;
@@ -712,7 +712,7 @@ async function mdcWrite(){const{log}=modLog('mdc');if(!confirm('确定写入 MDC
   const ownBlk=await eeReadRange(0xe90,8),own=+document.getElementById('mdcOwn').value||0;
   ownBlk[1]=own&255;ownBlk[2]=own>>8;await eeWriteRange(0xe90,ownBlk);
   log('✅ 写入完成，共 '+items.length+' 条');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 
 // --- DTMF ---
 function dtmfHtml(){return modPanel('dtmf',`<p class="note">DTMF 联系人 16 条：名字最多 4 个汉字（或 8 个英文），ID 为 3 位字符。</p>
@@ -724,7 +724,7 @@ async function dtmfRead(){const{log}=modLog('dtmf');
    const empty=c[0]===0xff;
    return row(`<span style="width:34px">${i+1}</span>${inp('dtN'+i,empty?'':gbkDecode(c.slice(0,8)).replace(/"/g,''),120)}${inp('dtI'+i,empty?'':new TextDecoder().decode(c.slice(8,11)).replace(/\0/g,''),70)}`)}).join('');
   log('✅ 已读取（名字和 ID 都清空=删除）');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 async function dtmfWrite(){const{log}=modLog('dtmf');if(!confirm('确定写入 DTMF 联系人？'))return;
  try{await qsConnect(log);await qsHello(log);const buf=new Uint8Array(256).fill(0xff);
   for(let i=0;i<16;i++){const nm=document.getElementById('dtN'+i).value.trim(),id=document.getElementById('dtI'+i).value.trim();
@@ -732,7 +732,7 @@ async function dtmfWrite(){const{log}=modLog('dtmf');if(!confirm('确定写入 D
    buf.fill(0,i*16,i*16+16);buf.set(gbkEncode(nm,8),i*16);
    for(let j=0;j<id.length;j++)buf[i*16+8+j]=id.charCodeAt(j)}
   await eeWriteRange(0x1c00,buf);log('✅ 写入完成');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 
 // --- 机器设置 ---
 const SET_FIELDS=[['squelch',0xe71,'静噪等级',0,9],['vox',0xe75,'声控 VOX 开关',0,1],['voxLv',0xe76,'声控等级',0,9],
@@ -754,7 +754,7 @@ async function setRead(){const{log}=modLog('set');
    h+=row(`<span style="width:300px">开机文字第二行</span>${inp('set_w2',gbkDecode(w.slice(0x12,0x12+(w[0x25]||0))).replace(/"/g,''),200)}`);
   }catch(e){log('（开机文字读取失败，可能不是扩容版固件）')}
   document.getElementById('setList').innerHTML=h;log('✅ 已读取');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 async function setWrite(){const{log}=modLog('set');if(!confirm('确定写入机器设置？'))return;
  try{await qsConnect(log);await qsHello(log);
   const b=await eeReadRange(0xe70,0x40);
@@ -770,7 +770,7 @@ async function setWrite(){const{log}=modLog('set');if(!confirm('确定写入机�
    for(let i=0;i<0x28;i+=8)await qsEeWriteExt(0x2000+i,w.subarray(i,i+8));
    log('✅ 设置+开机文字写入完成，重启机器生效')}
   else log('✅ 设置写入完成，重启机器生效');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 
 // --- 中文字库/检索 ---
 function fontHtml(){return modPanel('font',`<p class="note">LOSEHU 扩容版（K 后缀 2Mbit / H 后缀 4Mbit）刷完固件后写入，只需一次。先下载两个文件，再分别选文件写入：字库写到 0x2480，拼音检索写到 0x20000。写入约几分钟，期间不要拔线。</p>
@@ -788,7 +788,7 @@ async function fontWrite(addr,inputId){const{log,prog}=modLog('font');
   for(let i=0;i<data.length;i+=64){await qsEeWriteExt(addr+i,data.subarray(i,i+64));
    if(i%6400===0)prog(Math.round(i/data.length*100))}
   prog(100);log('✅ 写入完成，重启机器后中文显示/检索生效');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 
 // --- 卫星星历 ---
 function satHtml(){return modPanel('sat',`<p class="note">LOSEHU DPL 多普勒固件专用：粘贴 TLE 两行（可多颗星，每颗 3 行：名字/第1行/第2行），填上下行频率后写入。最多 45 颗。</p>
@@ -823,7 +823,7 @@ async function satWrite(){const{log,prog}=modLog('sat');if(!satItems.length){log
   for(let i=0;i<buf.length;i+=64){await qsEeWriteExt(0x1e200+i,buf.subarray(i,i+64));
    if(i%640===0)prog(Math.round(i/buf.length*100))}
   prog(100);log('✅ 星历写入完成，重启机器生效');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 
 // --- 固件选择（原自定义编译）---
 function compileHtml(){let h=`<div class="panel"><h3>🧪 固件选择</h3>
@@ -842,7 +842,7 @@ async function blRead(){const{log}=modLog('bl');
   const b=await eeReadRange(0x1ff0,2);
   log('固件版本：'+v);log('编译功能位图（0x1FF0）：0x'+(b[0]|b[1]<<8).toString(16));
   log('✅ 只读查看完成，未写入任何数据');
- }catch(e){log('❌ '+e)}finally{await qsClose();shipLog('bootLog')}}
+ }catch(e){log('❌ '+e)}finally{await qsClose();}}
 </script>
 </body>
 </html>
