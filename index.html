@@ -781,13 +781,16 @@ function zipStore(files){const enc=new TextEncoder();let off=0;const parts=[],ce
  for(const x of all){out.set(x,o);o+=x.length}return out}
 const xmlEsc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
-function xlsxBuild(rows,widths){
+function xlsxBuild(rows,widths,valids){
  const sheetRows=rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{
   const ref=colName(ci)+(ri+1),st=ri===0?' s="1"':'';
   return typeof v==='number'&&isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`
    :`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xmlEsc(v??'')}</t></is></c>`}).join('')+'</row>').join('');
  const cols=widths?'<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>':'';
- const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${sheetRows}</sheetData></worksheet>`;
+ const dv=valids?'<dataValidations count="'+Object.keys(valids).length+'">'+Object.entries(valids).map(([ci,opts])=>{
+  const col=colName(+ci);
+  return `<dataValidation type="list" allowBlank="1" showDropDown="0" sqref="${col}2:${col}201"><formula1>"${xmlEsc(opts.join(','))}"</formula1></dataValidation>`}).join('')+'</dataValidations>':'';
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${sheetRows}</sheetData>${dv}</worksheet>`;
  const enc=new TextEncoder(),F=(name,str)=>({name,data:enc.encode(str)});
  return zipStore([
   F('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
@@ -1074,7 +1077,7 @@ function chExport(){const{log}=modLog('ch');
    codeStr(v.rt,v.rc),codeStr(v.tt,v.tc),PWR[v.p],v.narrow?'窄带':'宽带',MOD_T[v.mod],
    STEP_T[v.step],PTTID_T[v.pttid],v.busy?'开':'关',v.dtmf?'开':'关',v.sc,
    v.l1?'是':'否',v.l2?'是':'否',v.cp?'压扩'+v.cp:'关'])}
- dlFile('qcmh-channels-'+dateStr()+'.xlsx',xlsxBuild(rows,[8,16,14,14,12,12,10,10,10,10,10,10,10,8,11,11,10]),
+ dlFile('qcmh-channels-'+dateStr()+'.xlsx',xlsxBuild(rows,[8,16,14,14,12,12,10,10,10,10,10,10,10,8,11,11,10],{6:PWR,7:['宽带','窄带'],8:MOD_T,9:STEP_T,10:PTTID_T,11:['开','关'],12:['开','关'],14:['是','否'],15:['是','否'],16:['关','压扩1','压扩2','压扩3']}),
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
  log('✅ 已导出 '+(rows.length-1)+' 个信道到 Excel 表格（.xlsx 全字段），双击用 Excel/WPS 打开');
  }catch(e){log('❌ 导出失败：'+e)}}
