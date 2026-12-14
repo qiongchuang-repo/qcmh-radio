@@ -437,8 +437,11 @@ function toolHtml(mode){
  return `<div class="panel"><h3>🛠️ 本站工具</h3>
  <p class="note">${mode==='flash'?'顺序：先正常开机插线备份 → 关机（线别拔）→ 按住 PTT 开机进刷机模式（手电筒常亮）→ 选固件 .bin 点开始。':mode==='flash2'?'K1/V3 专用：先正常开机备份 → 关机（线别拔）→ 按住 PTT 开机进 DFU 模式（屏幕不亮属正常）→ 选固件 .bin 点开始。刷完别急着拔线，部分固件首次开机要写资源包。':'机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。'}</p>
  ${mode==='flash'||mode==='flash2'?'<p style="margin:10px 0"><input type="file" id="fwFile" accept=".bin"></p>':''}
+ ${mode==='backup'||mode==='restore'?`<p style="margin:10px 0"><label><input type="radio" name="scope-${mode}" value="all" checked> ${mode==='backup'?'备份':'恢复'}全局（配置+校准 8KB）</label><br>
+<label><input type="radio" name="scope-${mode}" value="config"> ${mode==='backup'?'备份':'恢复'}配置（信道+设置，不含校准）</label><br>
+<label><input type="radio" name="scope-${mode}" value="calib"> ${mode==='backup'?'备份':'恢复'}校准（只校准区，刷完固件常用）</label></p>`:''}
  ${mode==='restore'?'<p style="margin:10px 0"><input type="file" id="bkFile" accept=".bin"></p>':''}
- <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?'🔌 连接机器':mode==='backup'?'💾 备份配置+校准（8KB）':mode==='restore'?'♻️ 还原备份':'⬆️ 开始刷机'}</button></p>
+ <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?'🔌 连接机器':mode==='backup'?'💾 开始备份':mode==='restore'?'♻️ 开始恢复':'⬆️ 开始刷机'}</button></p>
  <div style="background:var(--card2);border-radius:8px;height:10px;overflow:hidden"><div id="toolProg-${mode}" style="height:100%;width:0;background:var(--acc);transition:.2s"></div></div>
  <pre id="toolLog-${mode}" style="white-space:pre-wrap;color:var(--mut);font-size:13px;margin-top:10px;min-height:40px"></pre></div>`;
 }
@@ -451,21 +454,25 @@ async function runTool(mode){
   await qsConnect(log);
   if(mode==='connect'){await qsHello(log);log('连接正常，可以去备份或刷机了');}
   else if(mode==='backup'){
+   const scope=document.querySelector('input[name="scope-backup"]:checked').value;
+   const[off,size,label]=scope==='config'?[0,0x1e00,'config']:scope==='calib'?[0x1e00,0x200,'calibration']:[0,0x2000,'full'];
    await qsHello(log);
-   const buf=new Uint8Array(0x2000);
-   for(let i=0;i<0x2000;i+=0x80){buf.set(await qsEeRead(i,0x80),i);prog(Math.round(i/0x2000*100))}
+   const buf=new Uint8Array(size);
+   for(let i=0;i<size;i+=0x80){buf.set(await qsEeRead(off+i,0x80),i);prog(Math.round(i/size*100))}
    prog(100);
    const a=document.createElement('a');
-   a.href=URL.createObjectURL(new Blob([buf]));a.download='qcmh-backup-'+new Date().toISOString().slice(0,10)+'.bin';a.click();
-   log('✅ 备份完成，文件已下载（配置+校准 8KB），存好它');
+   a.href=URL.createObjectURL(new Blob([buf]));a.download='qcmh-'+label+'-'+new Date().toISOString().slice(0,10)+'.bin';a.click();
+   log('✅ 备份完成，文件已下载（'+label+' '+size+' 字节），存好它');
   }else if(mode==='restore'){
    const f=document.getElementById('bkFile').files[0];
    if(!f)throw '先选择备份 .bin 文件';
    const buf=new Uint8Array(await f.arrayBuffer());
-   if(buf.length!==0x2000)throw '备份文件应为 8192 字节，当前 '+buf.length;
-   if(!confirm('确定把备份写回机器？信道和设置会被覆盖。'))throw '已取消';
+   const scope=document.querySelector('input[name="scope-restore"]:checked').value;
+   const[off,size,label]=scope==='config'?[0,0x1e00,'配置']:scope==='calib'?[0x1e00,0x200,'校准']:[0,0x2000,'全局'];
+   if(buf.length!==size)throw label+'备份文件应为 '+size+' 字节，当前 '+buf.length+'，请确认选对了恢复类型和文件';
+   if(!confirm('确定把'+label+'备份写回机器？对应数据会被覆盖。'))throw '已取消';
    await qsHello(log);
-   for(let i=0;i<0x2000;i+=0x80){await qsEeWrite(i,buf.subarray(i,i+0x80));prog(Math.round(i/0x2000*100))}
+   for(let i=0;i<size;i+=0x80){await qsEeWrite(off+i,buf.subarray(i,i+0x80));prog(Math.round(i/size*100))}
    prog(100);
    await qsSend(new Uint8Array([0xdd,0x05]));
    log('✅ 还原完成，机器重启中');
