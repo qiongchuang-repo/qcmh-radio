@@ -62,6 +62,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
 <input class="search" id="q" placeholder="🔍 搜型号，比如 K5、UV-5R、宝锋…">
 <div class="chips" id="chips"></div>
 <div id="list"></div>
+<div class="brand"><h2>🧩 功能模块<small>泉盛 K5/K6 · K5Web</small></h2><div id="modules"></div></div>
 <div class="panel warn" style="margin-top:24px">
 <h3>⚠️ 刷机前必读</h3>
 <p>刷机有变砖风险，务必<b>先备份校准数据</b>再刷；固件必须和机器的<b>硬件版本</b>对上（尤其泉盛 K 系列分 DP32G030 老版和 PY32F071 新版，刷错直接变砖）。网页刷机需要<b>电脑版 Chrome / Edge</b> + 写频线，手机浏览器刷不了。刷机期间不要拔线、不要断电。本站固件均来自官方与开源项目，链接直达原作者发布页。</p>
@@ -77,6 +78,28 @@ const DUMP2="https://armel.github.io/uvtools2/?mode=dump";
 const STUDIO="https://armel.github.io/uvstudio/";
 const CHIRP="https://chirp.danplanet.com/projects/chirp/wiki/Home";
 const UVMOD="https://whosmatt.github.io/uvmod/";
+const K5="https://k5.vicicode.cn/";
+const MODULES=[
+ ["🔌","连接 / 基本信息","正常开机插写频线，点右上角连接，查看机器与固件信息",K5],
+ ["⬆️","固件升级","按住 PTT 开机进升级模式，在此选固件更新",K5],
+ ["💾","备份 / 还原","备份配置与校准数据（刷机前必做），也可还原",K5],
+ ["📡","信道写入","CPS 里编辑/导入信道频率、中文信道名，写入机器",K5],
+ ["📻","收音机","FM 收音机频道参数编辑写入",K5],
+ ["👥","MDC 联系人","MDC1200 联系人列表编辑写入",K5],
+ ["☎️","DTMF 联系人","DTMF 联系人/号码编辑写入",K5],
+ ["⚙️","机器设置","开机字符、菜单参数等设置读写",K5],
+ ["🖼️","开机图片","创意工坊上传/下载自定义开机图片与固件",K5],
+ ["🔤","中文字库 / 检索","扩容机刷完固件后写入（只需一次）",K5+"#/tool/chi"],
+ ["🛰️","卫星星历写入","多普勒固件的卫星 TLE 星历写入",K5+"#/tool/sat2"],
+ ["🧪","固件自定义编译","在线勾选功能组合，编译专属 LOSEHU 固件","https://k5.vicicode.com/#/idea/losehu"],
+ ["🔁","Bootloader 工具","多固件引导相关工具（进阶）",K5+"#/tool/bl"],
+];
+function modulesHtml(){
+ return `<div class="grid">`+MODULES.map(x=>`<a class="model" href="${x[3]}" target="_blank" rel="noopener" style="color:var(--txt)">
+  <div class="nm">${x[0]} ${x[1]}</div><div class="ds">${x[2]}</div>
+  <span class="tag web">打开模块 →</span></a>`).join("")+`</div>
+ <p class="note" style="margin-top:10px">以上模块由社区开源工具 K5Web 提供（电脑 Chrome 打开，机器正常开机连接；只有「固件升级」需要按住 PTT 开机进升级模式）。</p>`;
+}
 
 const DATA=[
 {brand:"泉盛",en:"Quansheng",models:[
@@ -214,13 +237,14 @@ function openModel(id){
  <div class="fw"><div><div class="t">CHIRP 写频软件</div><div class="d">免费开源，支持宝锋/泉盛等绝大多数机型（注意选对应固件的驱动）</div></div>
   <a class="btn ghost" href="${CHIRP}" target="_blank" rel="noopener">下载</a></div>
  <p class="note" style="margin-top:8px">写频前先读出机器现有信道存档备份，再写入新信道。</p></div>`;
+ if(m.web===1)h+=`<div class="panel"><h3><span class="n">5</span> 全部功能模块（K5Web）</h3>${modulesHtml()}</div>`;
  $("#detail").innerHTML=h;
  $("#home").style.display="none";$("#detail").style.display="block";
  window.scrollTo(0,0);
 }
 function goHome(){$("#detail").style.display="none";$("#home").style.display="block";window.scrollTo(0,0)}
 $("#q").addEventListener("input",renderList);
-renderChips();renderList();
+renderChips();renderList();$("#modules").innerHTML=modulesHtml();
 </script>
 </body>
 </html>
