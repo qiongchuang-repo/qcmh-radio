@@ -80,6 +80,13 @@ const UVMOD="https://whosmatt.github.io/uvmod/";
 
 const DATA=[
 {brand:"泉盛",en:"Quansheng",models:[
+ {id:"uv-k6-512",name:"UV-K6 512KB 扩容版",desc:"官方大容量版 · LOSEHU 中文固件",web:1,flashUrl:"https://k5.vicicode.cn/",flashName:"K5Web",
+  hw:"官方扩容版：DP32G030 主控 + 512KB（4Mbit）EEPROM。固件要选 LOSEHU 的 H 后缀版（LOSEHUxxxH），无后缀是未扩容版、K 后缀是 2Mbit 扩容版，别选错。刷完还要用 K5Web 写入中文字库和中文检索（只需写一次）。",
+  fw:[
+   ["LOSEHU 中文固件（H 后缀）","中文圈主流全功能固件，512KB 扩容版选 H 后缀，含频谱/中文信道/卫星多普勒","https://github.com/losehu/uv-k5-firmware-custom/releases"],
+   ["六合固件","专为 K6 V1 + 512KB EEPROM 的中文固件","https://github.com/hyggx/liuhe-firmware/releases"],
+   ["官方原版固件","刷回原厂用","https://en.qsfj.com/products/3002"]],
+  boot:["K5Web 字库/开机图","写入中文字库、中文检索，创意工坊可传自定义开机图","https://k5.vicicode.cn/#/tool/chi"]},
  {id:"uv-k1",name:"UV-K1",desc:"PY32F071 新主控 · 中文固件",web:2,
   hw:"UV-K1 全部为 PY32F071 主控，用 uvtools2 网页刷机。注意与老版 K5/K6（DP32G030）固件不通用。",
   fw:[
@@ -173,7 +180,8 @@ function renderList(){
 function findModel(id){for(const b of DATA)for(const m of b.models)if(m.id===id)return{brand:b.brand,m}}
 function openModel(id){
  const {brand,m}=findModel(id);
- const flashUrl=m.web===1?FLASH1:m.web===2?FLASH2:null;
+ const flashUrl=m.flashUrl||(m.web===1?FLASH1:m.web===2?FLASH2:null);
+ const flashName=m.flashName||("uvtools"+(m.web===2?"2":""));
  let h=`<span class="back" onclick="goHome()">← 返回全部机型</span>
  <div class="panel"><h3 style="font-size:22px">${brand} ${m.name}</h3><p class="note">${m.desc}</p></div>
  <div class="panel warn"><h3>🔎 先确认硬件版本</h3><p>${m.hw}</p></div>
@@ -183,14 +191,14 @@ function openModel(id){
  if(m.web){
   h+=`<div class="panel"><h3><span class="n">2</span> 网页刷机（电脑 Chrome / Edge）</h3>
   <ol class="steps">
-   <li><b>先备份校准数据</b>：机器正常开机连电脑，${m.web===2?`<a href="${DUMP2}" target="_blank" rel="noopener">打开备份页</a>导出 calibration.dat 保存好`:`在下方刷机工具里先做 Backup / 校准备份`}。</li>
+   <li><b>先备份校准数据</b>：机器正常开机连电脑，${m.web===2?`<a href="${DUMP2}" target="_blank" rel="noopener">打开备份页</a>导出 calibration.dat 保存好`:`在 ${flashName} 的备份/还原页备份配置与校准（建议用机器 SN 号命名保存）`}。</li>
    <li>下载好上面选定的固件 .bin 文件。</li>
    <li>关机，<span class="kbd">按住 PTT</span> 不放再开机，顶部 LED 亮起 = 进入刷机模式，再插 USB 写频线。</li>
    <li>在下方工具里选择固件文件 → 点刷机/写入 → 选择串口，等待进度走完。</li>
    <li>刷完自动重启。从原厂固件刷过来的，建议恢复一次出厂（按住 PTT+侧键1 开机进隐藏菜单），信道重新写。</li>
   </ol>
   <p style="margin:12px 0"><a class="btn" href="${flashUrl}" target="_blank" rel="noopener">🚀 打开刷机工具（新窗口，推荐）</a></p>
-  <p class="note">也可以直接在下面这个框里刷（社区开源工具 uvtools${m.web===2?"2":""}，与本站同页运行；若框内选串口没反应，用上面按钮新窗口打开）：</p>
+  <p class="note">也可以直接在下面这个框里刷（社区开源工具 ${flashName}，与本站同页运行；若框内选串口没反应，用上面按钮新窗口打开）：</p>
   <iframe class="flash" src="${flashUrl}" allow="serial; usb" loading="lazy"></iframe></div>`;
  }else{
   h+=`<div class="panel"><h3><span class="n">2</span> 刷机方式</h3>
