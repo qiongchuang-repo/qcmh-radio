@@ -289,14 +289,15 @@ function openModel(id){
  if(m.web){
   h+=`<div class="panel"><h3><span class="n">2</span> 网页刷机（电脑 Chrome / Edge）</h3>
   <ol class="steps">
-   <li><b>先备份</b>：机器<b>正常开机</b>，插上写频线（插到底），${m.web===2?`在下方工具的备份页导出 calibration.dat 保存好（建议用机器 SN 号命名）`:`用下方本站「备份配置+校准」工具连接备份，文件存好（建议用机器 SN 号命名）`}。</li>
+   <li><b>先备份</b>：机器<b>正常开机</b>，插上写频线（插到底），用下方本站「备份配置+校准」工具连接备份（校准区在 0x1E00–0x1FFF，已包含在内），文件存好（建议用机器 SN 号命名）。</li>
    <li>下载好上面选定的固件 .bin 文件。</li>
    <li>备份完<b>关机（写频线不要拔）</b>，<span class="kbd">按住 PTT</span> 不放再开机，顶部手电筒常亮 = 进入刷机模式。</li>
    <li>在下方工具里选择固件文件 → 点刷机/写入 → 选择串口，等待进度走完。</li>
    <li>刷完自动重启。从原厂固件刷过来的，建议恢复一次出厂（按住 PTT+侧键1 开机进隐藏菜单），信道重新写。</li>
   </ol>
   </div>`+(m.web===1?toolHtml('backup')+toolHtml('flash'):
-  `<div class="panel"><p class="note">直接在下面这个框里刷（社区开源工具 ${flashName}，与本站同页运行）：</p>
+  toolHtml('backup')+toolHtml('restore')+
+  `<div class="panel"><p class="note">K1/V3 的 DFU 刷机协议与老版不同，本站刷机工具还在研究中；刷固件这一步先用下方内嵌的社区工具 ${flashName}（本站页面内运行，不跳转）。备份/还原已是本站自研。</p>
   <iframe class="flash" src="${flashUrl}" allow="serial; usb" loading="lazy"></iframe></div>`);
  }else{
   h+=`<div class="panel"><h3><span class="n">2</span> 刷机方式</h3>
