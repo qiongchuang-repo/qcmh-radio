@@ -50,27 +50,45 @@ iframe.flash{width:100%;height:560px;border:1px solid var(--line);border-radius:
 .note{color:var(--mut);font-size:13px}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
 .kbd{background:var(--card2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-size:13px}
+
+.layout{display:flex;min-height:100vh}
+aside{width:264px;flex:0 0 264px;background:linear-gradient(180deg,#101827,#0b0f17);border-right:1px solid var(--line);padding:20px 14px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{font-size:23px;font-weight:800;letter-spacing:1px;padding:2px 8px}
+.logo span{color:var(--acc)}
+.logo-sub{color:var(--mut);font-size:12px;padding:2px 8px 14px}
+.nav-sec{color:var(--mut);font-size:12px;letter-spacing:2px;margin:18px 8px 8px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;cursor:pointer;color:var(--txt);font-size:14.5px;margin:2px 0}
+.nav-item:hover{background:var(--card2)}
+.nav-item.on{background:linear-gradient(90deg,#3a2c07,#241c05);color:var(--acc);font-weight:700;box-shadow:inset 3px 0 0 var(--acc)}
+.nav-item .dot{margin-left:auto;font-size:10px;color:var(--ok)}
+main{flex:1;min-width:0;padding:26px 28px 60px;max-width:1060px}
+.hero{background:radial-gradient(640px 240px at 20% -80px,#2b4a7d,transparent),var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:8px}
+.hero h1{font-size:26px}.hero h1 span{color:var(--acc)}
+.hero p{color:var(--mut);margin-top:6px;font-size:14px}
+.side-foot{color:var(--mut);font-size:11px;padding:16px 8px 0;line-height:1.7}
+@media(max-width:860px){
+ .layout{flex-direction:column}
+ aside{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:20;padding:12px;border-right:none;border-bottom:1px solid var(--line)}
+ .logo-sub,.side-foot{display:none}
+ #nav{display:flex;overflow-x:auto;gap:6px;padding-bottom:4px}
+ .nav-sec{display:none}
+ .nav-item{white-space:nowrap;background:var(--card);border:1px solid var(--line);padding:7px 12px}
+ main{padding:16px 14px 50px}
+ iframe.flash{height:480px}
+}
 </style>
 </head>
 <body>
-<header>
-<h1>📻 琼窗<span>电台</span></h1>
-<p>对讲机固件下载 · 网页刷机 · 开机图 · 信道写入</p>
-</header>
-<div class="wrap">
-<div id="home">
-<input class="search" id="q" placeholder="🔍 搜型号，比如 K5、UV-5R、宝锋…">
-<div class="chips" id="chips"></div>
-<div id="list"></div>
-<div class="brand"><h2>🧩 功能模块<small>泉盛 K5/K6 · K5Web</small></h2><div id="modules"></div></div>
-<div class="panel warn" style="margin-top:24px">
-<h3>⚠️ 刷机前必读</h3>
-<p>刷机有变砖风险，务必<b>先备份校准数据</b>再刷；固件必须和机器的<b>硬件版本</b>对上（尤其泉盛 K 系列分 DP32G030 老版和 PY32F071 新版，刷错直接变砖）。网页刷机需要<b>电脑版 Chrome / Edge</b> + 写频线，手机浏览器刷不了。刷机期间不要拔线、不要断电。本站固件均来自官方与开源项目，链接直达原作者发布页。</p>
+<div class="layout">
+<aside>
+ <div class="logo">📻 琼窗<span>电台</span></div>
+ <div class="logo-sub">对讲机固件 · 网页刷机 · 写频</div>
+ <input class="search" id="q" placeholder="🔍 搜型号 K5 / UV-5R…">
+ <nav id="nav"></nav>
+ <div class="side-foot">固件来自官方与开源项目<br>刷机风险自负 · 先备份校准<br>qcmh.us.ci</div>
+</aside>
+<main id="main"></main>
 </div>
-</div>
-<div id="detail"></div>
-</div>
-<footer>琼窗电台 qcmh.us.ci · 固件版权归各原作者 · 刷机风险自负</footer>
 <script>
 const FLASH1="https://egzumer.github.io/uvtools/";
 const FLASH2="https://armel.github.io/uvtools2/?mode=flash";
@@ -180,16 +198,21 @@ const DATA=[
 ];
 
 const $=s=>document.querySelector(s);
-let curBrand="全部";
-function brands(){return ["全部",...DATA.map(b=>b.brand)]}
-function renderChips(){
- $("#chips").innerHTML=brands().map(b=>`<div class="chip ${b===curBrand?'on':''}" onclick="curBrand='${b}';renderChips();renderList()">${b}</div>`).join("");
+let curNav="home";
+function renderNav(){
+ let h=`<div class="nav-item ${curNav==='home'?'on':''}" onclick="goHome()">🏠 首页总览</div>`;
+ for(const b of DATA){
+  h+=`<div class="nav-sec">${b.brand} ${b.en}</div>`+b.models.map(m=>
+   `<div class="nav-item ${curNav===m.id?'on':''}" onclick="openModel('${m.id}')">📻 ${m.name}${m.web?'<span class="dot">● 网页刷</span>':''}</div>`).join("");
+ }
+ h+=`<div class="nav-sec">功能模块 · K5Web</div>`+MODULES.map((x,i)=>
+  `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${x[1]}</div>`).join("");
+ $("#nav").innerHTML=h;
 }
 function renderList(){
  const q=$("#q").value.trim().toLowerCase();
  let html="";
  for(const b of DATA){
-  if(curBrand!=="全部"&&b.brand!==curBrand)continue;
   const ms=b.models.filter(m=>!q||(b.brand+m.name+m.desc).toLowerCase().includes(q));
   if(!ms.length)continue;
   html+=`<div class="brand"><h2>${b.brand}<small>${b.en}</small></h2><div class="grid">`+
@@ -200,12 +223,30 @@ function renderList(){
  }
  $("#list").innerHTML=html||'<p class="note" style="margin-top:20px">没找到这个型号，换个关键词试试。</p>';
 }
+function goHome(){
+ curNav="home";renderNav();
+ $("#main").innerHTML=`<div class="hero"><h1>📻 琼窗<span>电台</span></h1>
+ <p>左边选品牌型号或功能模块，右边直接操作。泉盛 K 系列支持网页刷机、开机图、信道写入；其他品牌提供固件与软件下载。</p></div>
+ <div id="list"></div>
+ <div class="brand"><h2>🧩 功能模块<small>泉盛 K5/K6 · K5Web</small></h2><div id="modules"></div></div>
+ <div class="panel warn" style="margin-top:24px"><h3>⚠️ 刷机前必读</h3>
+ <p>刷机有变砖风险，务必<b>先备份校准数据</b>再刷；固件必须和机器的<b>硬件版本</b>对上（泉盛 K 系列分 DP32G030 老版和 PY32F071 新版，刷错直接变砖）。网页刷机需要<b>电脑版 Chrome / Edge</b> + 写频线，手机浏览器刷不了。刷机期间不要拔线、不要断电。</p></div>`;
+ renderList();$("#modules").innerHTML=modulesHtml();window.scrollTo(0,0);
+}
+function openModule(i){
+ const x=MODULES[i];curNav="mod"+i;renderNav();
+ $("#main").innerHTML=`<div class="panel"><h3 style="font-size:22px">${x[0]} ${x[1]}</h3><p class="note">${x[2]}</p>
+ <p style="margin:14px 0"><a class="btn" href="${x[3]}" target="_blank" rel="noopener">🚀 新窗口打开（推荐）</a></p>
+ <p class="note">也可以直接在下面框里操作（K5Web，电脑 Chrome；机器正常开机连接，只有固件升级需按住 PTT 开机）。框内若选串口没反应，用上面按钮新窗口打开。</p></div>
+ <iframe class="flash" src="${x[3]}" allow="serial; usb" loading="lazy"></iframe>`;
+ window.scrollTo(0,0);
+}
 function findModel(id){for(const b of DATA)for(const m of b.models)if(m.id===id)return{brand:b.brand,m}}
 function openModel(id){
- const {brand,m}=findModel(id);
+ const {brand,m}=findModel(id);curNav=id;renderNav();
  const flashUrl=m.flashUrl||(m.web===1?FLASH1:m.web===2?FLASH2:null);
  const flashName=m.flashName||("uvtools"+(m.web===2?"2":""));
- let h=`<span class="back" onclick="goHome()">← 返回全部机型</span>
+ let h=`
  <div class="panel"><h3 style="font-size:22px">${brand} ${m.name}</h3><p class="note">${m.desc}</p></div>
  <div class="panel warn"><h3>🔎 先确认硬件版本</h3><p>${m.hw}</p></div>
  <div class="panel"><h3><span class="n">1</span> 固件下载</h3>`+
@@ -238,13 +279,11 @@ function openModel(id){
   <a class="btn ghost" href="${CHIRP}" target="_blank" rel="noopener">下载</a></div>
  <p class="note" style="margin-top:8px">写频前先读出机器现有信道存档备份，再写入新信道。</p></div>`;
  if(m.web===1)h+=`<div class="panel"><h3><span class="n">5</span> 全部功能模块（K5Web）</h3>${modulesHtml()}</div>`;
- $("#detail").innerHTML=h;
- $("#home").style.display="none";$("#detail").style.display="block";
+ $("#main").innerHTML=h;
  window.scrollTo(0,0);
 }
-function goHome(){$("#detail").style.display="none";$("#home").style.display="block";window.scrollTo(0,0)}
-$("#q").addEventListener("input",renderList);
-renderChips();renderList();$("#modules").innerHTML=modulesHtml();
+$("#q").addEventListener("input",()=>{if(curNav!=="home")goHome();else renderList()});
+goHome();
 </script>
 </body>
 </html>
