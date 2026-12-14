@@ -289,7 +289,7 @@ function openModel(id){
  if(m.web){
   h+=`<div class="panel"><h3><span class="n">2</span> 网页刷机（电脑 Chrome / Edge）</h3>
   <ol class="steps">
-   <li><b>先备份</b>：机器<b>正常开机</b>，插上写频线（插到底），在本站「备份」工具里连接并备份配置与校准，${m.web===2?`<a href="${DUMP2}" target="_blank" rel="noopener">打开备份页</a>导出 calibration.dat 保存好`:`在 ${flashName} 的备份/还原页备份配置与校准（建议用机器 SN 号命名保存）`}。</li>
+   <li><b>先备份</b>：机器<b>正常开机</b>，插上写频线（插到底），${m.web===2?`在下方工具的备份页导出 calibration.dat 保存好（建议用机器 SN 号命名）`:`用下方本站「备份配置+校准」工具连接备份，文件存好（建议用机器 SN 号命名）`}。</li>
    <li>下载好上面选定的固件 .bin 文件。</li>
    <li>备份完<b>关机（写频线不要拔）</b>，<span class="kbd">按住 PTT</span> 不放再开机，顶部手电筒常亮 = 进入刷机模式。</li>
    <li>在下方工具里选择固件文件 → 点刷机/写入 → 选择串口，等待进度走完。</li>
