@@ -757,6 +757,97 @@ function dlFile(name,content,type){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([content],{type:type||'text/plain;charset=utf-8'}));
  a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 const csvEsc=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+
+// --- 真 Excel .xlsx 生成/解析（无外部库：store zip + CRC32；导入支持 deflate）---
+const CRC_T=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files){const enc=new TextEncoder();let off=0;const parts=[],cent=[];
+ for(const f of files){const name=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+  const h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);
+  h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,name.length,true);
+  parts.push(new Uint8Array(h.buffer),name,f.data);
+  const c=new DataView(new ArrayBuffer(46));
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);
+  c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,name.length,true);
+  c.setUint32(42,off,true);cent.push(new Uint8Array(c.buffer),name);
+  off+=30+name.length+sz}
+ let csz=0;for(const x of cent)csz+=x.length;
+ const e=new DataView(new ArrayBuffer(22));
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);
+ e.setUint32(12,csz,true);e.setUint32(16,off,true);
+ const all=[...parts,...cent,new Uint8Array(e.buffer)];
+ const out=new Uint8Array(all.reduce((a,x)=>a+x.length,0));let o=0;
+ for(const x of all){out.set(x,o);o+=x.length}return out}
+const xmlEsc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+function xlsxBuild(rows,widths){
+ const sheetRows=rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{
+  const ref=colName(ci)+(ri+1),st=ri===0?' s="1"':'';
+  return typeof v==='number'&&isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`
+   :`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xmlEsc(v??'')}</t></is></c>`}).join('')+'</row>').join('');
+ const cols=widths?'<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>':'';
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${sheetRows}</sheetData></worksheet>`;
+ const enc=new TextEncoder(),F=(name,str)=>({name,data:enc.encode(str)});
+ return zipStore([
+  F('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+  F('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+  F('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+  F('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
+  F('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'),
+  F('xl/worksheets/sheet1.xml',sheet)])}
+async function unzipEntries(buf){
+ const b=new Uint8Array(buf),dv=new DataView(buf);
+ let eo=-1;for(let i=b.length-22;i>=Math.max(0,b.length-65558);i--)
+  if(dv.getUint32(i,true)===0x06054b50){eo=i;break}
+ if(eo<0)throw '不是有效的 xlsx/zip 文件';
+ const count=dv.getUint16(eo+10,true);let p=dv.getUint32(eo+16,true);const out={};
+ for(let n=0;n<count;n++){
+  if(dv.getUint32(p,true)!==0x02014b50)break;
+  const method=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),
+   nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),
+   lo=dv.getUint32(p+42,true);
+  const name=new TextDecoder().decode(b.subarray(p+46,p+46+nl));
+  const lnl=dv.getUint16(lo+26,true),lel=dv.getUint16(lo+28,true);
+  const data=b.subarray(lo+30+lnl+lel,lo+30+lnl+lel+csz);
+  if(method===0)out[name]=data;
+  else if(method===8){
+   const ds=new DecompressionStream('deflate-raw');
+   out[name]=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer())}
+  else throw 'xlsx 压缩方式不支持：'+method;
+  p+=46+nl+el+cl}
+ return out}
+const xmlUnesc=v=>v.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,d)=>String.fromCharCode(+d)).replace(/&amp;/g,'&');
+async function parseXlsx(buf){
+ const files=await unzipEntries(buf),dec=new TextDecoder();
+ let shared=[];
+ if(files['xl/sharedStrings.xml']){
+  const sx=dec.decode(files['xl/sharedStrings.xml']);
+  shared=[...sx.matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m=>
+   [...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(t=>xmlUnesc(t[1])).join(''))}
+ const sheetName=Object.keys(files).find(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k));
+ if(!sheetName)throw 'xlsx 里找不到工作表';
+ const sx=dec.decode(files[sheetName]),rows=[];
+ for(const rm of sx.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)){
+  const row=[];
+  for(const cm of rm[1].matchAll(/<c\s+([^>]*)>([\s\S]*?)<\/c>|<c\s+([^>]*)\/>/g)){
+   const attrs=cm[1]||cm[3]||'',inner=cm[2]||'';
+   const ref=(attrs.match(/r="([A-Z]+)\d+"/)||[])[1]||'';
+   let ci=0;for(const ch of ref)ci=ci*26+(ch.charCodeAt(0)-64);ci--;
+   const t=(attrs.match(/t="(\w+)"/)||[])[1];
+   let v='';
+   if(t==='inlineStr')v=[...inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>xmlUnesc(x[1])).join('');
+   else{const vm=inner.match(/<v>([\s\S]*?)<\/v>/);v=vm?xmlUnesc(vm[1]):'';
+    if(t==='s')v=shared[+v]??''}
+   if(ci>=0)row[ci]=v}
+  for(let i=0;i<row.length;i++)if(row[i]===undefined)row[i]='';
+  if(row.some(c=>c!==''))rows.push(row)}
+ return rows}
+function pickImportRows(id,cb){const inp=document.getElementById(id);inp.onchange=async()=>{
+ const f=inp.files[0];inp.value='';if(!f)return;
+ try{cb(/\.xlsx$/i.test(f.name)?await parseXlsx(await f.arrayBuffer()):parseCsv(await f.text()))}
+ catch(e){alert('导入文件解析失败：'+e)}};inp.click()}
+
 function parseCsv(text){const rows=[];let row=[],cell='',q=false;
  text=text.replace(/^\ufeff/,'');
  for(let i=0;i<text.length;i++){const ch=text[i];
@@ -768,7 +859,7 @@ function parseCsv(text){const rows=[];let row=[],cell='',q=false;
  row.push(cell);if(row.some(c=>c!==''))rows.push(row);return rows}
 function pickImport(id,cb){const inp=document.getElementById(id);inp.onchange=async()=>{
  const f=inp.files[0];inp.value='';if(!f)return;cb(await f.text())};inp.click()}
-const impBtns=(mod)=>`<button class="btn ghost" onclick="${mod}Export()">⬇️ 导出</button><button class="btn ghost" onclick="${mod}Import()">⬆️ 导入</button><input type="file" id="${mod}ImpFile" accept=".csv,.json,.txt" style="display:none">`;
+const impBtns=(mod)=>`<button class="btn ghost" onclick="${mod}Export()">⬇️ 导出</button><button class="btn ghost" onclick="${mod}Import()">⬆️ 导入</button><input type="file" id="${mod}ImpFile" accept=".xlsx,.csv,.json,.txt" style="display:none">`;
 const dateStr=()=>new Date().toISOString().slice(0,10);
 
 // --- 信道（字段布局依据 LOSEHU settings.c SETTINGS_SaveChannel / misc.h ChannelAttributes_t）---
@@ -977,21 +1068,21 @@ const PWR=['低功率','中功率','高功率'];
 function chExport(){const{log}=modLog('ch');
  try{
  if(!document.getElementById('chR0')){log('❌ 先读取信道再导出');return}
- let out='\ufeff信道号,名称,RX频率(MHz),TX频率(MHz),接收亚音,发射亚音,功率,宽窄带,调制,步进,PTT ID,繁忙锁定,DTMF解码,扰频,扫描列表1,扫描列表2,压扩\n';
- let n=0;
- for(let i=0;i<200;i++){const v=chCollect(i);if(!v)continue;n++;
-  out+=[i+1,csvEsc(v.nm),(v.rx/100000).toFixed(5),(v.tx/100000).toFixed(5),
+ const rows=[['信道号','名称','RX频率(MHz)','TX频率(MHz)','接收亚音','发射亚音','功率','宽窄带','调制','步进','PTT ID','繁忙锁定','DTMF解码','扰频','扫描列表1','扫描列表2','压扩']];
+ for(let i=0;i<200;i++){const v=chCollect(i);if(!v)continue;
+  rows.push([i+1,v.nm,+(v.rx/100000).toFixed(5),+(v.tx/100000).toFixed(5),
    codeStr(v.rt,v.rc),codeStr(v.tt,v.tc),PWR[v.p],v.narrow?'窄带':'宽带',MOD_T[v.mod],
    STEP_T[v.step],PTTID_T[v.pttid],v.busy?'开':'关',v.dtmf?'开':'关',v.sc,
-   v.l1?'是':'否',v.l2?'是':'否',v.cp?'压扩'+v.cp:'关'].join(',')+'\n'}
- dlFile('qcmh-channels-'+dateStr()+'.csv',out,'text/csv;charset=utf-8');
- log('✅ 已导出 '+n+' 个信道到 Excel 表格（CSV 全字段），看浏览器下载记录');
+   v.l1?'是':'否',v.l2?'是':'否',v.cp?'压扩'+v.cp:'关'])}
+ dlFile('qcmh-channels-'+dateStr()+'.xlsx',xlsxBuild(rows,[8,16,14,14,12,12,10,10,10,10,10,10,10,8,11,11,10]),
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ log('✅ 已导出 '+(rows.length-1)+' 个信道到 Excel 表格（.xlsx 全字段），双击用 Excel/WPS 打开');
  }catch(e){log('❌ 导出失败：'+e)}}
 function chImport(){const{log}=modLog('ch');
  if(!chData){log('❌ 先读取信道再导入（写入时需要和机器原数据比对）');return}
- pickImport('chImpFile',text=>{
+ pickImportRows('chImpFile',rows=>{
   if(!confirm('导入将覆盖当前信道列表（不写机器，确认后再点「写入改动」），继续？'))return;
-  const rows=parseCsv(text);let n=0;
+  let n=0;
   const set=(id,i,v)=>{const el=document.getElementById(id+i);if(el)el.value=v};
   const chk=(id,i,v)=>{const el=document.getElementById(id+i);if(el)el.checked=!!v};
   for(let i=0;i<200;i++){set('chN',i,'');set('chR',i,'');set('chT',i,'')}
@@ -1014,44 +1105,47 @@ function chImport(){const{log}=modLog('ch');
   log('✅ 已导入 '+n+' 个信道到列表（全字段），检查后点「写入改动」写机器')})}
 function fmExport(){const{log}=modLog('fm');
  if(!document.getElementById('fm0')){log('❌ 先读取再导出');return}
- let out='\ufeff频道,频率(MHz)\n';
- for(let i=0;i<20;i++){const v=document.getElementById('fm'+i).value.trim();if(v)out+=(i+1)+','+v+'\n'}
- dlFile('qcmh-fm-'+dateStr()+'.csv',out,'text/csv;charset=utf-8');log('✅ 已导出收音机 CSV')}
-function fmImport(){const{log}=modLog('fm');pickImport('fmImpFile',text=>{
+ const rows=[['频道','频率(MHz)']];
+ for(let i=0;i<20;i++){const v=document.getElementById('fm'+i).value.trim();if(v)rows.push([i+1,+v])}
+ dlFile('qcmh-fm-'+dateStr()+'.xlsx',xlsxBuild(rows,[10,16]),
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');log('✅ 已导出收音机 Excel 表格（.xlsx）')}
+function fmImport(){const{log}=modLog('fm');pickImportRows('fmImpFile',rows=>{
  if(!confirm('导入将覆盖当前收音机列表（不写机器），继续？'))return;
  if(!document.getElementById('fm0'))document.getElementById('fmList').innerHTML=
   Array.from({length:20},(_,i)=>row(`<span style="width:34px">${i+1}</span>${inp('fm'+i,'',90)}<span>MHz</span>`)).join('');
  for(let i=0;i<20;i++)document.getElementById('fm'+i).value='';
- let n=0;for(const r of parseCsv(text)){const idx=parseInt(r[0])-1;
+ let n=0;for(const r of rows){const idx=parseInt(r[0])-1;
   if(idx>=0&&idx<20&&r[1]&&!isNaN(parseFloat(r[1]))){document.getElementById('fm'+idx).value=r[1].trim();n++}}
  log('✅ 已导入 '+n+' 个频道到列表，检查后点「写入」')})}
 function mdcExport(){const{log}=modLog('mdc');
  if(!document.getElementById('mdcI0')){log('❌ 先读取再导出');return}
- let out='\ufeff序号,ID,名字\n';
+ const rows=[['序号','ID','名字']];
  for(let i=0;i<21;i++){const id=document.getElementById('mdcI'+i).value.trim();
-  if(id)out+=[i+1,id,csvEsc(document.getElementById('mdcN'+i).value.trim())].join(',')+'\n'}
- dlFile('qcmh-mdc-'+dateStr()+'.csv',out,'text/csv;charset=utf-8');log('✅ 已导出 MDC CSV')}
-function mdcImport(){const{log}=modLog('mdc');pickImport('mdcImpFile',text=>{
+  if(id)rows.push([i+1,isNaN(+id)?id:+id,document.getElementById('mdcN'+i).value.trim()])}
+ dlFile('qcmh-mdc-'+dateStr()+'.xlsx',xlsxBuild(rows,[10,14,24]),
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');log('✅ 已导出 MDC Excel 表格（.xlsx）')}
+function mdcImport(){const{log}=modLog('mdc');pickImportRows('mdcImpFile',rows=>{
  if(!confirm('导入将覆盖当前 MDC 列表（不写机器），继续？'))return;
  if(!document.getElementById('mdcI0'))document.getElementById('mdcList').innerHTML=
   Array.from({length:21},(_,i)=>row(`<span style="width:34px">${i+1}</span>${inp('mdcI'+i,'',80)}${inp('mdcN'+i,'',150)}`)).join('');
  for(let i=0;i<21;i++){document.getElementById('mdcI'+i).value='';document.getElementById('mdcN'+i).value=''}
- let n=0;for(const r of parseCsv(text)){if(n>=21)break;
+ let n=0;for(const r of rows){if(n>=21)break;
   if(r[1]&&!isNaN(parseInt(r[1]))){document.getElementById('mdcI'+n).value=r[1].trim();
    document.getElementById('mdcN'+n).value=(r[2]||'').trim();n++}}
  log('✅ 已导入 '+n+' 条 MDC 到列表，检查后点「写入」')})}
 function dtmfExport(){const{log}=modLog('dtmf');
  if(!document.getElementById('dtN0')){log('❌ 先读取再导出');return}
- let out='\ufeff序号,名字,ID\n';
+ const rows=[['序号','名字','ID']];
  for(let i=0;i<16;i++){const nm=document.getElementById('dtN'+i).value.trim(),id=document.getElementById('dtI'+i).value.trim();
-  if(nm||id)out+=[i+1,csvEsc(nm),csvEsc(id)].join(',')+'\n'}
- dlFile('qcmh-dtmf-'+dateStr()+'.csv',out,'text/csv;charset=utf-8');log('✅ 已导出 DTMF CSV')}
-function dtmfImport(){const{log}=modLog('dtmf');pickImport('dtmfImpFile',text=>{
+  if(nm||id)rows.push([i+1,nm,id])}
+ dlFile('qcmh-dtmf-'+dateStr()+'.xlsx',xlsxBuild(rows,[10,24,16]),
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');log('✅ 已导出 DTMF Excel 表格（.xlsx）')}
+function dtmfImport(){const{log}=modLog('dtmf');pickImportRows('dtmfImpFile',rows=>{
  if(!confirm('导入将覆盖当前 DTMF 列表（不写机器），继续？'))return;
  if(!document.getElementById('dtN0'))document.getElementById('dtmfList').innerHTML=
   Array.from({length:16},(_,i)=>row(`<span style="width:34px">${i+1}</span>${inp('dtN'+i,'',120)}${inp('dtI'+i,'',70)}`)).join('');
  for(let i=0;i<16;i++){document.getElementById('dtN'+i).value='';document.getElementById('dtI'+i).value=''}
- let n=0;for(const r of parseCsv(text)){if(n>=16)break;
+ let n=0;for(const r of rows){if(n>=16)break;
   if((r[1]||'').trim()||(r[2]||'').trim()){document.getElementById('dtN'+n).value=(r[1]||'').trim();
    document.getElementById('dtI'+n).value=(r[2]||'').trim();n++}}
  log('✅ 已导入 '+n+' 条 DTMF 到列表，检查后点「写入」')})}
