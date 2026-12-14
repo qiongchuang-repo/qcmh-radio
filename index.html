@@ -536,7 +536,21 @@ async function runTool(mode){
  logEl.textContent='';prog(0);
  try{
   await qsConnect(log);
-  if(mode==='connect'){await qsHello(log);log('连接正常，可以去备份或刷机了');}
+  if(mode==='connect'){
+   const v=await qsHello(log);
+   let model='泉盛 K5/K6 系列（具体型号协议里不报，靠固件版本推断）',mem='未知';
+   const m=v.match(/LOSEHU\d+(HS|H|EK|K|E)?/i);
+   if(m){const suf=(m[1]||'').toUpperCase();
+     mem=suf==='H'||suf==='HS'?'512KB 扩容（4Mbit）':suf==='K'||suf==='EK'?'256KB 扩容（2Mbit）':'未扩容（8KB）';
+     model='泉盛 UV-K5/K6 老版（DP32G030）· LOSEHU 固件'+(suf?' '+suf+' 版':'');}
+   else if(/F4HWN|egzumer/i.test(v)){model='泉盛 UV-K5/K6 老版（DP32G030）· 第三方固件';mem='未扩容（8KB，F4HWN/egzumer 不用扩容）';}
+   else if(/^[\d.]+$/.test(v.trim())){model='泉盛 UV-K5/K6（官方固件）';mem='官方固件不报扩容状态，刷 LOSEHU H 版前先确认硬件是 512KB 扩容版';}
+   log('机器型号：'+model);
+   log('内存（EEPROM）：'+mem);
+   try{await qsEeReadExt(0x2080,16);log('扩展 EEPROM 探测：可读，扩容版中文功能可用（开机图/字库）');}
+   catch(e){log('扩展 EEPROM 探测：无响应（未扩容、非 LOSEHU H/K 版固件，或官方固件）');}
+   log('连接正常，可以去备份或刷机了');
+  }
   else if(mode==='backup'){
    const scope=document.querySelector('input[name="scope-backup"]:checked').value;
    const[off,size,label]=scope==='config'?[0,0x1e00,'config']:scope==='calib'?[0x1e00,0x200,'calibration']:[0,0x2000,'full'];
