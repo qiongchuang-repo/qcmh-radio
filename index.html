@@ -109,14 +109,14 @@ const MODULES=[
  ["🖼️","开机图片","创意工坊上传/下载自定义开机图片与固件",K5],
  ["🔤","中文字库 / 检索","扩容机刷完固件后写入（只需一次）",K5+"#/tool/chi"],
  ["🛰️","卫星星历写入","多普勒固件的卫星 TLE 星历写入",K5+"#/tool/sat2"],
- ["🧪","固件自定义编译","在线勾选功能组合，编译专属 LOSEHU 固件","https://k5.vicicode.com/#/idea/losehu"],
+ ["🧪","固件选择下载","按机型整理好的固件直达下载（本站不在线编译）","https://k5.vicicode.com/#/idea/losehu"],
  ["🔁","Bootloader 工具","多固件引导相关工具（进阶）",K5+"#/tool/bl"],
 ];
 function modulesHtml(){
  return `<div class="grid">`+MODULES.map((x,i)=>`<div class="model" onclick="openModule(${i})">
   <div class="nm">${x[0]} ${x[1]}</div><div class="ds">${x[2]}</div>
   <span class="tag web">打开模块 →</span></div>`).join("")+`</div>
- <p class="note" style="margin-top:10px">连接/备份/还原/固件升级为本站自研工具，直接在本页操作；其余模块在本站页面内嵌运行。电脑 Chrome 打开，机器正常开机连接；只有「固件升级」需要按住 PTT 开机进升级模式。</p>`;
+ <p class="note" style="margin-top:10px">全部模块均为本站自研工具，直接在本页操作。电脑 Chrome 打开，机器正常开机连接；只有「固件升级」需要按住 PTT 开机进升级模式。</p>`;
 }
 
 const DATA=[
@@ -236,7 +236,7 @@ function renderNav(){
   h+=`<div class="nav-sec">${b.brand} ${b.en}</div>`+b.models.map(m=>
    `<div class="nav-item ${curNav===m.id?'on':''}" onclick="openModel('${m.id}')">📻 ${m.name}${m.web?'<span class="dot">● 网页刷</span>':''}</div>`).join("");
  }
- h+=`<div class="nav-sec">功能模块 · K5Web</div>`+MODULES.map((x,i)=>
+ h+=`<div class="nav-sec">功能模块</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${x[1]}</div>`).join("");
  $("#nav").innerHTML=h;
 }
@@ -261,7 +261,7 @@ function goHome(){
  <div class="panel warn"><h3>⚠️ 刷机前必读</h3>
  <p>刷机有变砖风险，务必<b>先备份配置与校准数据</b>再刷；固件必须和机器的<b>硬件版本</b>对上（泉盛 K 系列分 DP32G030 老版和 PY32F071 新版，刷错直接变砖）。网页刷机需要<b>电脑版 Chrome / Edge</b> + 写频线，手机浏览器刷不了。刷机期间不要拔线、不要断电。</p></div>
  <div id="list"></div>
- <div class="brand"><h2>🧩 功能模块<small>泉盛 K5/K6 · K5Web</small></h2><div id="modules"></div></div>
+ <div class="brand"><h2>🧩 功能模块<small>泉盛 K5/K6</small></h2><div id="modules"></div></div>
 `;
  renderList();$("#modules").innerHTML=modulesHtml();window.scrollTo(0,0);
 }
@@ -270,8 +270,7 @@ function openModule(i){
  $("#main").innerHTML=`<div class="panel warn"><h3>⚠️ 操作前先备份</h3><p>刷固件、写字库、改设置前，先在「备份 / 还原」模块里<b>备份配置与校准数据</b>；操作期间不要拔线、不要断电。</p></div>
  <div class="panel"><h3 style="font-size:22px">${x[0]} ${x[1]}</h3><p class="note">${x[2]}</p>
  </div>`+(i===0?toolHtml('connect'):i===1?toolHtml('flash'):i===2?toolHtml('backup')+toolHtml('restore'):i===8?bootHtml():
- `<p class="note" style="margin:8px 0">此模块暂在本站页面内嵌运行（电脑 Chrome；机器正常开机连接）：</p>
- <iframe class="flash" src="${x[3]}" allow="serial; usb" loading="lazy"></iframe>`);
+ i===3?chHtml():i===4?fmHtml():i===5?mdcHtml():i===6?dtmfHtml():i===7?setHtml():i===9?fontHtml():i===10?satHtml():i===11?compileHtml():blHtml());
  window.scrollTo(0,0);if(i===8)bootInit();
 }
 function findModel(id){for(const b of DATA)for(const m of b.models)if(m.id===id)return{brand:b.brand,m}}
@@ -311,7 +310,7 @@ function openModel(id){
  <div class="fw"><div><div class="t">CHIRP 写频软件</div><div class="d">免费开源，支持宝锋/泉盛等绝大多数机型（注意选对应固件的驱动）</div></div>
   <a class="btn ghost" href="${CHIRP}" target="_blank" rel="noopener">下载</a></div>
  <p class="note" style="margin-top:8px">写频前先读出机器现有信道存档备份，再写入新信道。</p></div>`;
- if(m.web===1)h+=`<div class="panel"><h3><span class="n">5</span> 全部功能模块（K5Web）</h3>${modulesHtml()}</div>`;
+ if(m.web===1)h+=`<div class="panel"><h3><span class="n">5</span> 全部功能模块</h3>${modulesHtml()}</div>`;
  $("#main").innerHTML=h;
  window.scrollTo(0,0);
 }
@@ -590,6 +589,259 @@ async function bootRead(){
   log('✅ 已读取机器当前开机图（显示在预览里）');
  }catch(e){log('❌ '+e)}finally{await qsClose()}
 }
+// ===== 功能模块自研实现（EEPROM 布局依据 losehu 开源固件源码 settings.c/radio.c/app/mdc1200.c/app/dtmf.c/app/fm.c）=====
+let gbkMap=null;
+function gbkDecode(bytes){const end=bytes.indexOf(0);return new TextDecoder('gbk').decode(end<0?bytes:bytes.slice(0,end))}
+function gbkEncode(str,max){if(!gbkMap){gbkMap={};const d=new TextDecoder('gbk');
+ for(let hi=0x81;hi<=0xfe;hi++)for(let lo=0x40;lo<=0xfe;lo++){if(lo===0x7f)continue;
+  const ch=d.decode(new Uint8Array([hi,lo]));if(ch.length===1&&ch!=='\ufffd'&&!(ch in gbkMap))gbkMap[ch]=[hi,lo]}}
+ const out=[];for(const ch of str){if(ch.charCodeAt(0)<128)out.push(ch.charCodeAt(0));
+  else if(gbkMap[ch])out.push(...gbkMap[ch]);else throw '字符「'+ch+'」不在 GB2312 字库内';
+  if(out.length>max)throw '文字太长（最多 '+max+' 字节，汉字占 2 字节）'}
+ return new Uint8Array(out)}
+async function eeReadRange(off,size){const buf=new Uint8Array(size);
+ for(let i=0;i<size;i+=0x80)buf.set(await qsEeRead(off+i,Math.min(0x80,size-i)),i);return buf}
+async function eeWriteRange(off,data,prog){for(let i=0;i<data.length;i+=0x80){
+ await qsEeWrite(off+i,data.subarray(i,i+0x80));if(prog)prog(Math.round((i+0x80)/data.length*100))}}
+function modPanel(id,inner){return `<div class="panel"><h3>🛠️ 本站工具</h3>${inner}
+ <div style="background:var(--card2);border-radius:8px;height:10px;overflow:hidden;margin-top:10px"><div id="mp-${id}" style="height:100%;width:0;background:var(--acc);transition:.2s"></div></div>
+ <pre id="ml-${id}" style="white-space:pre-wrap;color:var(--mut);font-size:13px;margin-top:10px;min-height:40px"></pre>
+ <p class="note">EEPROM 布局依据 LOSEHU 开源固件源码核实；本站自研功能尚未经真机逐项验证，写入前请先备份，写完在机器上核对。</p></div>`}
+function modLog(id){const el=document.getElementById('ml-'+id),pr=document.getElementById('mp-'+id);
+ el.textContent='';return{log:m=>{el.textContent+=m+'\n'},prog:p=>{pr.style.width=Math.min(100,p)+'%'}}}
+const inp=(id,v,w)=>`<input id="${id}" value="${v??''}" style="width:${w||90}px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit">`;
+const sel=(id,opts,v)=>`<select id="${id}" style="padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit">`+
+ opts.map((o,i)=>`<option value="${i}"${i===v?' selected':''}>${o}</option>`).join('')+`</select>`;
+const row=(cells)=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap">${cells}</div>`;
+
+// --- 信道 ---
+let chData=null;
+function chHtml(){return modPanel('ch',`<p class="note">泉盛 K5/K6（LOSEHU/egzumer/F4HWN 类固件）200 信道。先读出，再改，写入时只写改动过的信道；亚音等未显示字段保持原样。中文名最多 6 个汉字。</p>
+ ${row(`<button class="btn" onclick="chRead()">📥 读取信道</button><button class="btn" onclick="chWrite()">📤 写入改动</button>`)}
+ <div id="chList" style="max-height:520px;overflow:auto"></div>`)}
+async function chRead(){const{log,prog}=modLog('ch');
+ try{await qsConnect(log);await qsHello(log);
+  const chans=await eeReadRange(0,0xc80),names=await eeReadRange(0xf50,200*16),attrs=await eeReadRange(0xd60,200);
+  chData={chans,names,attrs};
+  let h='';for(let i=0;i<200;i++){const c=chans.subarray(i*16,i*16+16);
+   const rx=(c[0]|c[1]<<8|c[2]<<16|c[3]<<24)>>>0,off=(c[4]|c[5]<<8|c[6]<<16|c[7]<<24)>>>0,dir=c[11]&15;
+   const tx=rx===0xffffffff?0:dir===1?rx+off:dir===2?rx-off:rx;
+   const nm=rx===0xffffffff?'':gbkDecode(names.subarray(i*16,i*16+16));
+   h+=row(`<span style="width:34px">${i+1}</span>${inp('chN'+i,nm.replace(/"/g,''),110)}${inp('chR'+i,rx===0xffffffff?'':(rx/100000).toFixed(5),105)}<span>→TX</span>${inp('chT'+i,tx?(tx/100000).toFixed(5):'',105)}
+   ${sel('chP'+i,['低功率','中功率','高功率'],(c[12]>>2)&3)}<label><input type="checkbox" id="chW'+i+'" ${c[12]&2?'checked':''}> 窄带</label>`)}
+  document.getElementById('chList').innerHTML=h;prog(100);log('✅ 已读取 200 信道，改完点「写入改动」（清空 RX 频率=删除信道）');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+async function chWrite(){const{log,prog}=modLog('ch');if(!chData){log('❌ 先读取信道');return}
+ if(!confirm('确定把改动写入机器？'))return;
+ try{await qsConnect(log);await qsHello(log);let n=0;
+  for(let i=0;i<200;i++){const rxS=document.getElementById('chR'+i).value.trim();
+   const old=chData.chans.subarray(i*16,i*16+16),oldRx=(old[0]|old[1]<<8|old[2]<<16|old[3]<<24)>>>0;
+   const nm=document.getElementById('chN'+i).value.trim();
+   if(!rxS&&oldRx===0xffffffff)continue;
+   const c=new Uint8Array(old);
+   if(!rxS){c.fill(0xff);await eeWriteRange(i*16,c);
+    await eeWriteRange(0xd60+(i&~7),new Uint8Array(chData.attrs.subarray(i&~7,(i&~7)+8)).map((v,j)=>j===(i&7)?0xff:v));n++;continue}
+   const rx=Math.round(parseFloat(rxS)*100000),txS=document.getElementById('chT'+i).value.trim();
+   const tx=txS?Math.round(parseFloat(txS)*100000):rx;
+   if(!(rx>0))throw '信道 '+(i+1)+' 频率不对';
+   const dir=tx>rx?1:tx<rx?2:0,off=Math.abs(tx-rx);
+   c[0]=rx&255;c[1]=rx>>8&255;c[2]=rx>>16&255;c[3]=rx>>24&255;
+   c[4]=off&255;c[5]=off>>8&255;c[6]=off>>16&255;c[7]=off>>24&255;
+   c[11]=(c[11]&0xf0)|dir;
+   if(oldRx===0xffffffff){c[8]=0;c[9]=0;c[10]=0;c[11]=dir;c[13]=0;c[14]=4;c[15]=0}
+   c[12]=0x20|(c[12]&0xd0)|((+document.getElementById('chP'+i).value)<<2)|(document.getElementById('chW'+i).checked?2:0)|(c[12]&1);
+   const nameB=new Uint8Array(16);nameB.set(gbkEncode(nm,13));
+   const oldName=chData.names.subarray(i*16,i*16+16);
+   if(c.some((v,j)=>v!==old[j])||nameB.some((v,j)=>v!==oldName[j])){
+    await eeWriteRange(i*16,c);await eeWriteRange(0xf50+i*16,nameB);
+    if((chData.attrs[i]&15)>6){const band=rx<10800000?0:rx<13600000?1:rx<17400000?2:rx<35000000?3:rx<40000000?4:rx<47000000?5:6;
+     const blk=new Uint8Array(chData.attrs.subarray(i&~7,(i&~7)+8));blk[i&7]=(blk[i&7]&0xf0)|band;
+     await eeWriteRange(0xd60+(i&~7),blk);chData.attrs.set(blk,i&~7)}
+    chData.chans.set(c,i*16);chData.names.set(nameB,i*16);n++}
+   prog(Math.round(i/200*100))}
+  prog(100);log('✅ 写入完成，共改动 '+n+' 个信道');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+
+// --- 收音机 ---
+function fmHtml(){return modPanel('fm',`<p class="note">FM 收音机 20 个频道（64.0–108.0 MHz，清空=删除）。</p>
+ ${row(`<button class="btn" onclick="fmRead()">📥 读取</button><button class="btn" onclick="fmWrite()">📤 写入</button>`)}
+ <div id="fmList"></div>`)}
+async function fmRead(){const{log}=modLog('fm');
+ try{await qsConnect(log);await qsHello(log);const b=await eeReadRange(0xe40,40);
+  document.getElementById('fmList').innerHTML=Array.from({length:20},(_,i)=>{
+   const v=b[i*2]|b[i*2+1]<<8;return row(`<span style="width:34px">${i+1}</span>${inp('fm'+i,v===0xffff?'':(v/10).toFixed(1),90)}<span>MHz</span>`)}).join('');
+  log('✅ 已读取');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+async function fmWrite(){const{log}=modLog('fm');if(!confirm('确定写入收音机频道？'))return;
+ try{await qsConnect(log);await qsHello(log);const b=new Uint8Array(40);
+  for(let i=0;i<20;i++){const s=document.getElementById('fm'+i).value.trim();
+   const v=s?Math.round(parseFloat(s)*10):0xffff;
+   if(s&&(v<640||v>=1080))throw '频道 '+(i+1)+' 频率超出 64.0–107.9';
+   b[i*2]=v&255;b[i*2+1]=v>>8}
+  await eeWriteRange(0xe40,b);log('✅ 写入完成');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+
+// --- MDC ---
+function mdcHtml(){return modPanel('mdc',`<p class="note">MDC1200 联系人最多 21 条，名字只能英文/数字（固件限制，最多 14 字符）。本机 MDC ID 一并读写。</p>
+ ${row(`<span>本机 MDC ID</span>${inp('mdcOwn','',90)}<button class="btn" onclick="mdcRead()">📥 读取</button><button class="btn" onclick="mdcWrite()">📤 写入</button>`)}
+ <div id="mdcList"></div>`)}
+async function mdcRead(){const{log}=modLog('mdc');
+ try{await qsConnect(log);await qsHello(log);
+  const a=await eeReadRange(0x1d00,0x100),b=await eeReadRange(0x1f90,0x70),own=await eeReadRange(0xe90,8);
+  document.getElementById('mdcOwn').value=own[1]|own[2]<<8;
+  let h='';for(let i=0;i<21;i++){const c=i<16?a.subarray(i*16,i*16+16):b.subarray((i-16)*16,(i-16)*16+16);
+   const id=c[0]<<8|c[1],nm=new TextDecoder().decode(c.slice(2,16)).trim();
+   h+=row(`<span style="width:34px">${i+1}</span>${inp('mdcI'+i,id&&id!==0xffff?id:'',80)}${inp('mdcN'+i,nm.replace(/"/g,''),150)}`)}
+  document.getElementById('mdcList').innerHTML=h;log('✅ 已读取（ID 留空=删除该条）');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+async function mdcWrite(){const{log}=modLog('mdc');if(!confirm('确定写入 MDC 联系人？'))return;
+ try{await qsConnect(log);await qsHello(log);const items=[];
+  for(let i=0;i<21;i++){const idS=document.getElementById('mdcI'+i).value.trim();if(!idS)continue;
+   const id=+idS,nm=document.getElementById('mdcN'+i).value.trim();
+   if(!(id>=0&&id<=0xffff))throw '第 '+(i+1)+' 条 ID 不对';
+   if(!/^[\x20-\x7e]*$/.test(nm)||nm.length>14)throw '第 '+(i+1)+' 条名字只能英文/数字且≤14字符';
+   items.push([id,nm])}
+  const buf=new Uint8Array(22*16).fill(0x20);
+  items.forEach(([id,nm],i)=>{buf[i*16]=id>>8;buf[i*16+1]=id&255;
+   for(let j=0;j<14;j++)buf[i*16+2+j]=j<nm.length?nm.charCodeAt(j):0x20});
+  await eeWriteRange(0x1d00,buf.subarray(0,256));
+  await eeWriteRange(0x1f90,buf.subarray(256,256+80));
+  const tail=await eeReadRange(0x1ff8,8);tail[7]=items.length;
+  await eeWriteRange(0x1ff8,tail);
+  const ownBlk=await eeReadRange(0xe90,8),own=+document.getElementById('mdcOwn').value||0;
+  ownBlk[1]=own&255;ownBlk[2]=own>>8;await eeWriteRange(0xe90,ownBlk);
+  log('✅ 写入完成，共 '+items.length+' 条');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+
+// --- DTMF ---
+function dtmfHtml(){return modPanel('dtmf',`<p class="note">DTMF 联系人 16 条：名字最多 4 个汉字（或 8 个英文），ID 为 3 位字符。</p>
+ ${row(`<button class="btn" onclick="dtmfRead()">📥 读取</button><button class="btn" onclick="dtmfWrite()">📤 写入</button>`)}
+ <div id="dtmfList"></div>`)}
+async function dtmfRead(){const{log}=modLog('dtmf');
+ try{await qsConnect(log);await qsHello(log);const b=await eeReadRange(0x1c00,256);
+  document.getElementById('dtmfList').innerHTML=Array.from({length:16},(_,i)=>{const c=b.subarray(i*16,i*16+16);
+   const empty=c[0]===0xff;
+   return row(`<span style="width:34px">${i+1}</span>${inp('dtN'+i,empty?'':gbkDecode(c.slice(0,8)).replace(/"/g,''),120)}${inp('dtI'+i,empty?'':new TextDecoder().decode(c.slice(8,11)).replace(/\0/g,''),70)}`)}).join('');
+  log('✅ 已读取（名字和 ID 都清空=删除）');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+async function dtmfWrite(){const{log}=modLog('dtmf');if(!confirm('确定写入 DTMF 联系人？'))return;
+ try{await qsConnect(log);await qsHello(log);const buf=new Uint8Array(256).fill(0xff);
+  for(let i=0;i<16;i++){const nm=document.getElementById('dtN'+i).value.trim(),id=document.getElementById('dtI'+i).value.trim();
+   if(!nm&&!id)continue;if(id.length>3||!/^[\x20-\x7e]*$/.test(id))throw '第 '+(i+1)+' 条 ID 应为≤3位英文/数字';
+   buf.fill(0,i*16,i*16+16);buf.set(gbkEncode(nm,8),i*16);
+   for(let j=0;j<id.length;j++)buf[i*16+8+j]=id.charCodeAt(j)}
+  await eeWriteRange(0x1c00,buf);log('✅ 写入完成');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+
+// --- 机器设置 ---
+const SET_FIELDS=[['squelch',0xe71,'静噪等级',0,9],['vox',0xe75,'声控 VOX 开关',0,1],['voxLv',0xe76,'声控等级',0,9],
+ ['mic',0xe77,'麦克风增益',0,4],['dispMode',0xe79,'信道显示(0频率1信道号2名称3名称+频率)',0,3],
+ ['battSave',0xe7b,'省电(0关1-4档)',0,4],['dual',0xe7c,'双守候(0关1通道A2通道B)',0,2],
+ ['blTime',0xe7d,'自动背光(0关1=5秒2=10秒3=20秒4=1分5=2分6=4分7常开)',0,7],
+ ['voice',0xea0,'语音播报(0关1中文2英文)',0,2],['roger',0xea9,'首尾音(0关1ROGER2MDC尾3MDC首4MDC首尾5MDC首+ROGER)',0,5],
+ ['txVfo',0xeab,'主通道(0=A 1=B)',0,1],['pwDisp',0xe97,'开机显示(0关1图片2文字，仅扩容版)',0,2]];
+function setHtml(){return modPanel('set',`<p class="note">常用机器设置 + 开机文字（扩容版，每行最多 9 个汉字）。先读取再改。</p>
+ ${row(`<button class="btn" onclick="setRead()">📥 读取设置</button><button class="btn" onclick="setWrite()">📤 写入设置</button>`)}
+ <div id="setList"></div>`)}
+async function setRead(){const{log}=modLog('set');
+ try{await qsConnect(log);await qsHello(log);
+  const b=await eeReadRange(0xe70,0x40);
+  let h=SET_FIELDS.map(([id,addr,label])=>row(`<span style="width:300px">${label}</span>${inp('set_'+id,b[addr-0xe70],70)}`)).join('');
+  h+=row(`<span style="width:300px">背光亮度(1-10)</span>${inp('set_bl',b[0xe78-0xe70]&15,70)}`);
+  try{const w=await qsEeReadExt(0x2000,0x28);
+   h+=row(`<span style="width:300px">开机文字第一行</span>${inp('set_w1',gbkDecode(w.slice(0,w[0x24]||0)).replace(/"/g,''),200)}`);
+   h+=row(`<span style="width:300px">开机文字第二行</span>${inp('set_w2',gbkDecode(w.slice(0x12,0x12+(w[0x25]||0))).replace(/"/g,''),200)}`);
+  }catch(e){log('（开机文字读取失败，可能不是扩容版固件）')}
+  document.getElementById('setList').innerHTML=h;log('✅ 已读取');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+async function setWrite(){const{log}=modLog('set');if(!confirm('确定写入机器设置？'))return;
+ try{await qsConnect(log);await qsHello(log);
+  const b=await eeReadRange(0xe70,0x40);
+  for(const[id,addr,label,lo,hi]of SET_FIELDS){const v=+document.getElementById('set_'+id).value;
+   if(!(v>=lo&&v<=hi))throw label+' 应在 '+lo+'–'+hi; b[addr-0xe70]=v}
+  const bl=+document.getElementById('set_bl').value;
+  if(!(bl>=0&&bl<=10))throw '背光亮度应在 0–10';
+  b[0xe78-0xe70]=(b[0xe78-0xe70]&0xf0)|bl;
+  await eeWriteRange(0xe70,b);
+  const w1=document.getElementById('set_w1'),w2=document.getElementById('set_w2');
+  if(w1&&w2){const e1=gbkEncode(w1.value.trim(),18),e2=gbkEncode(w2.value.trim(),18);
+   const w=new Uint8Array(0x28);w.set(e1,0);w.set(e2,0x12);w[0x24]=e1.length;w[0x25]=e2.length;
+   for(let i=0;i<0x28;i+=8)await qsEeWriteExt(0x2000+i,w.subarray(i,i+8));
+   log('✅ 设置+开机文字写入完成，重启机器生效')}
+  else log('✅ 设置写入完成，重启机器生效');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+
+// --- 中文字库/检索 ---
+function fontHtml(){return modPanel('font',`<p class="note">LOSEHU 扩容版（K 后缀 2Mbit / H 后缀 4Mbit）刷完固件后写入，只需一次。先下载两个文件，再分别选文件写入：字库写到 0x2480，拼音检索写到 0x20000。写入约几分钟，期间不要拔线。</p>
+ <div class="fw"><div><div class="t">字库 new_font_k.bin（简体，K/H 通用新版）</div><div class="d">114048 字节 · 来源 silenty4ng/k5web 开源仓库</div></div>
+ <a class="btn ghost" href="https://raw.githubusercontent.com/silenty4ng/k5web/master/public/new_font_k.bin" download>下载</a></div>
+ <div class="fw"><div><div class="t">拼音检索 pinyin_plus.bin</div><div class="d">41760 字节 · 中文信道名拼音输入/检索</div></div>
+ <a class="btn ghost" href="https://raw.githubusercontent.com/silenty4ng/k5web/master/public/pinyin_plus.bin" download>下载</a></div>
+ ${row(`<span>① 字库文件</span><input type="file" id="fontFile" accept=".bin"><button class="btn" onclick="fontWrite(0x2480,'fontFile')">写入字库</button>`)}
+ ${row(`<span>② 检索文件</span><input type="file" id="pyFile" accept=".bin"><button class="btn" onclick="fontWrite(0x20000,'pyFile')">写入检索</button>`)}`)}
+async function fontWrite(addr,inputId){const{log,prog}=modLog('font');
+ const f=document.getElementById(inputId).files[0];if(!f){log('❌ 先选择文件');return}
+ if(!confirm('确定把 '+f.name+'（'+f.size+' 字节）写入 0x'+addr.toString(16)+'？机器必须是 LOSEHU 扩容版固件。'))return;
+ try{const data=new Uint8Array(await f.arrayBuffer());
+  await qsConnect(log);await qsHello(log);
+  for(let i=0;i<data.length;i+=64){await qsEeWriteExt(addr+i,data.subarray(i,i+64));
+   if(i%6400===0)prog(Math.round(i/data.length*100))}
+  prog(100);log('✅ 写入完成，重启机器后中文显示/检索生效');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+
+// --- 卫星星历 ---
+function satHtml(){return modPanel('sat',`<p class="note">LOSEHU DPL 多普勒固件专用：粘贴 TLE 两行（可多颗星，每颗 3 行：名字/第1行/第2行），填上下行频率后写入。最多 45 颗。</p>
+ <textarea id="satTle" rows="7" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit" placeholder="ISS (ZARYA)&#10;1 25544U 98067A   ...&#10;2 25544  51.64 ..."></textarea>
+ ${row(`<button class="btn ghost" onclick="satParse()">解析 TLE</button><button class="btn" onclick="satWrite()">📤 写入星历</button>`)}
+ <div id="satList"></div>`)}
+let satItems=[];
+function tleChecksum(line){let s=0;for(const ch of line.slice(0,68)){if(ch>='0'&&ch<='9')s+=+ch;else if(ch==='-')s++}return s%10}
+function satParse(){const{log}=modLog('sat');const lines=document.getElementById('satTle').value.split('\n').map(s=>s.trimEnd()).filter(s=>s.trim());
+ satItems=[];
+ for(let i=0;i+2<lines.length+1&&i+2<=lines.length;i+=3){const[name,l1,l2]=[lines[i],lines[i+1],lines[i+2]];
+  if(!l1||!l2||l1[0]!=='1'||l2[0]!=='2'){log('❌ 第 '+(i/3+1)+' 组格式不对（应为名字/1开头行/2开头行）');return}
+  if(tleChecksum(l1)!==+l1[68]||tleChecksum(l2)!==+l2[68])log('⚠️ '+name+' TLE 校验和不对，可能粘贴不完整');
+  satItems.push({name:name.trim(),l1:l1.padEnd(69).slice(0,69),l2:l2.padEnd(69).slice(0,69)})}
+ if(satItems.length>45)satItems=satItems.slice(0,45);
+ document.getElementById('satList').innerHTML=satItems.map((s,i)=>row(
+  `<span style="width:110px">${s.name}</span><span>上行</span>${inp('satU'+i,'',100)}<span>下行</span>${inp('satD'+i,'',100)}<span>MHz，上行亚音</span>${inp('satUT'+i,'',70)}<span>下行亚音</span>${inp('satDT'+i,'',70)}<span>Hz</span>`)).join('');
+ log('✅ 解析出 '+satItems.length+' 颗星，填好上下行频率再写入')}
+async function satWrite(){const{log,prog}=modLog('sat');if(!satItems.length){log('❌ 先解析 TLE');return}
+ if(!confirm('确定写入星历？会覆盖机器里原有星历（DPL 固件专用）。'))return;
+ try{const buf=new Uint8Array(160*45);
+  satItems.forEach((s,i)=>{const o=i*160,enc=new TextEncoder();
+   buf.set(enc.encode(s.name.slice(0,9)),o);buf.set(enc.encode(s.l1),o+9);buf.set(enc.encode(s.l2),o+78);
+   const ut=Math.round((parseFloat(document.getElementById('satUT'+i).value)||0)*10);
+   const dt=Math.round((parseFloat(document.getElementById('satDT'+i).value)||0)*10);
+   const up=Math.round(parseFloat(document.getElementById('satU'+i).value)*100000);
+   const dn=Math.round(parseFloat(document.getElementById('satD'+i).value)*100000);
+   if(!(dn>0))throw s.name+' 下行频率没填';
+   buf[o+147]=ut&255;buf[o+148]=ut>>8;buf[o+149]=dt&255;buf[o+150]=dt>>8;
+   for(let j=0;j<4;j++){buf[o+151+j]=up>>8*j&255;buf[o+155+j]=dn>>8*j&255}});
+  await qsConnect(log);await qsHello(log);
+  for(let i=0;i<buf.length;i+=64){await qsEeWriteExt(0x1e200+i,buf.subarray(i,i+64));
+   if(i%640===0)prog(Math.round(i/buf.length*100))}
+  prog(100);log('✅ 星历写入完成，重启机器生效');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
+
+// --- 固件选择（原自定义编译）---
+function compileHtml(){let h=`<div class="panel"><h3>🧪 固件选择</h3>
+ <p class="note">本站不能在线编译固件（编译需要服务器算力），这里按机型整理好现成固件的直达下载，点下载后到「固件升级」模块刷入。LOSEHU 各后缀区别：无后缀=未扩容，K=2Mbit 扩容，H=4Mbit 扩容，HS=4Mbit+SI4732 收音机改装，E/EK=英文版。</p>`;
+ for(const b of DATA)for(const m of b.models){if(!m.fw||!m.fw.length)continue;
+  h+=`<h4 style="margin:14px 0 6px">${b.brand} ${m.name}</h4>`+m.fw.map(f=>
+   `<div class="fw"><div><div class="t">${f[0]}</div><div class="d">${f[1]}</div></div>
+    <a class="btn ghost" href="${f[2]}" download>下载</a></div>`).join('')}
+ return h+`</div>`}
+
+// --- Bootloader（只读）---
+function blHtml(){return modPanel('bl',`<p class="note">Bootloader 是机器的引导程序，刷错直接变砖且无法用写频线救回，本站<b>不提供写入</b>。这里只读查看机器信息：正常开机连接看固件版本；刷机模式的 Bootloader 版本在「固件升级」开始时会显示在日志里。</p>
+ ${row(`<button class="btn" onclick="blRead()">🔌 连接查看机器信息</button>`)}`)}
+async function blRead(){const{log}=modLog('bl');
+ try{await qsConnect(log);const v=await qsHello(log);
+  const b=await eeReadRange(0x1ff0,2);
+  log('固件版本：'+v);log('编译功能位图（0x1FF0）：0x'+(b[0]|b[1]<<8).toString(16));
+  log('✅ 只读查看完成，未写入任何数据');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}}
 </script>
 </body>
 </html>
