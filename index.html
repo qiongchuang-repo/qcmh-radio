@@ -790,13 +790,13 @@ function parseCode(s){s=(s||'').trim();if(!s||s==='关')return[0,0];
  return[0,0]}
 function chHtml(){return modPanel('ch',`<p class="note">泉盛 K5/K6（LOSEHU/egzumer/F4HWN 类固件）200 信道，全部字段可改：名称、RX/TX、收发亚音、功率、宽窄带、调制、步进、PTT ID、繁忙锁定、DTMF 解码、扰频、扫描列表、压扩。先读出再改，写入只写改动过的；清空 RX=删除信道。中文名最多 6 个汉字。导出为 Excel 可打开的 CSV 全字段表格。</p>
  ${row(`<button class="btn" onclick="chRead()">📥 读取信道</button><button class="btn" onclick="chWrite()">📤 写入改动</button>${impBtns('ch')}`)}
- <div id="chList" style="max-height:560px;overflow:auto"></div>`)}
+ <div id="chList" style="max-height:560px;overflow:auto;white-space:nowrap"></div>`)}
 function chRow(i,c,nm,at){
  const empty=!c||((c[0]|c[1]<<8|c[2]<<16|c[3]<<24)>>>0)===0xffffffff;
  const rx=empty?0:(c[0]|c[1]<<8|c[2]<<16|c[3]<<24)>>>0,off=empty?0:(c[4]|c[5]<<8|c[6]<<16|c[7]<<24)>>>0,dir=empty?0:c[11]&15;
  const tx=empty?0:dir===1?rx+off:dir===2?rx-off:rx;
  const ck=(id,on,label)=>`<label style="white-space:nowrap"><input type="checkbox" id="${id}${i}" ${on?'checked':''}> ${label}</label>`;
- return row(`<span style="width:34px">${i+1}</span>${inp('chN'+i,empty?'':nm.replace(/"/g,''),100)}
+ return `<div style="display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:nowrap;min-width:1560px"><span style="width:34px;flex:0 0 34px">${i+1}</span>${inp('chN'+i,empty?'':nm.replace(/"/g,''),100)}
  ${inp('chR'+i,empty?'':(rx/100000).toFixed(5),92)}<span>→TX</span>${inp('chT'+i,tx?(tx/100000).toFixed(5):'',92)}
  <span>收亚音</span>${sel('chRT'+i,CODE_T,empty?0:c[10]&15)}${inp('chRC'+i,empty?'':codeStr(c[10]&15,c[8]).replace(/^CTCSS |^DCS反相 |^DCS /,''),52)}
  <span>发亚音</span>${sel('chTT'+i,CODE_T,empty?0:c[10]>>4)}${inp('chTC'+i,empty?'':codeStr(c[10]>>4,c[9]).replace(/^CTCSS |^DCS反相 |^DCS /,''),52)}
@@ -808,7 +808,7 @@ function chRow(i,c,nm,at){
  ${ck('chB',!empty&&(c[12]&16),'繁忙锁定')}${ck('chD',!empty&&(c[13]&1),'DTMF解码')}
  <span>扰频</span>${inp('chSC'+i,empty?0:c[15],38)}
  ${ck('chL1',!empty&&(at&128),'扫描1')}${ck('chL2',!empty&&(at&64),'扫描2')}
- <span>压扩</span>${sel('chCP'+i,['关','压扩1','压扩2','压扩3'],empty?0:(at>>4)&3)}`)}
+ <span>压扩</span>${sel('chCP'+i,['关','压扩1','压扩2','压扩3'],empty?0:(at>>4)&3)}</div>`}
 async function chRead(){const{log,prog}=modLog('ch');
  try{await qsConnect(log);await qsHello(log);
   const chans=await eeReadRange(0,0xc80),names=await eeReadRange(0xf50,200*16),attrs=await eeReadRange(0xd60,200);
@@ -922,7 +922,7 @@ async function dtmfRead(){const{log}=modLog('dtmf');
  try{await qsConnect(log);await qsHello(log);const b=await eeReadRange(0x1c00,256);
   document.getElementById('dtmfList').innerHTML=Array.from({length:16},(_,i)=>{const c=b.subarray(i*16,i*16+16);
    const empty=c[0]===0xff;
-   return row(`<span style="width:34px">${i+1}</span>${inp('dtN'+i,empty?'':gbkDecode(c.slice(0,8)).replace(/"/g,''),120)}${inp('dtI'+i,empty?'':new TextDecoder().decode(c.slice(8,11)).replace(/\0/g,''),70)}`)}).join('');
+   return `<div style="display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:nowrap;min-width:1560px"><span style="width:34px;flex:0 0 34px">${i+1}</span>${inp('dtN'+i,empty?'':gbkDecode(c.slice(0,8)).replace(/"/g,''),120)}${inp('dtI'+i,empty?'':new TextDecoder().decode(c.slice(8,11)).replace(/\0/g,''),70)}`)}).join('');
   log('✅ 已读取（名字和 ID 都清空=删除）');
  }catch(e){log('❌ '+e)}finally{await qsClose();}}
 async function dtmfWrite(){const{log}=modLog('dtmf');if(!confirm('确定写入 DTMF 联系人？'))return;
