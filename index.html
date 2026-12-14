@@ -281,9 +281,9 @@ function openModel(id){
  if(m.web){
   h+=`<div class="panel"><h3><span class="n">2</span> 网页刷机（电脑 Chrome / Edge）</h3>
   <ol class="steps">
-   <li><b>先备份校准数据</b>：机器正常开机连电脑，${m.web===2?`<a href="${DUMP2}" target="_blank" rel="noopener">打开备份页</a>导出 calibration.dat 保存好`:`在 ${flashName} 的备份/还原页备份配置与校准（建议用机器 SN 号命名保存）`}。</li>
+   <li><b>先备份</b>：机器<b>正常开机</b>，插上写频线（插到底），在本站「备份」工具里连接并备份配置与校准，${m.web===2?`<a href="${DUMP2}" target="_blank" rel="noopener">打开备份页</a>导出 calibration.dat 保存好`:`在 ${flashName} 的备份/还原页备份配置与校准（建议用机器 SN 号命名保存）`}。</li>
    <li>下载好上面选定的固件 .bin 文件。</li>
-   <li>关机，<span class="kbd">按住 PTT</span> 不放再开机，顶部 LED 亮起 = 进入刷机模式，再插 USB 写频线。</li>
+   <li>备份完<b>关机（写频线不要拔）</b>，<span class="kbd">按住 PTT</span> 不放再开机，顶部手电筒常亮 = 进入刷机模式。</li>
    <li>在下方工具里选择固件文件 → 点刷机/写入 → 选择串口，等待进度走完。</li>
    <li>刷完自动重启。从原厂固件刷过来的，建议恢复一次出厂（按住 PTT+侧键1 开机进隐藏菜单），信道重新写。</li>
   </ol>
@@ -401,7 +401,7 @@ async function qsFlash(fw,version,log,prog){
 }
 function toolHtml(mode){
  return `<div class="panel"><h3>🛠️ 本站工具（不跳转）</h3>
- <p class="note">${mode==='flash'?'选择固件 .bin（512KB 扩容版选 LOSEHU H 后缀），机器按住 PTT 开机进刷机模式后点开始。':'机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。'}</p>
+ <p class="note">${mode==='flash'?'顺序：先正常开机插线备份 → 关机（线别拔）→ 按住 PTT 开机进刷机模式（手电筒常亮）→ 选固件 .bin 点开始。':'机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。'}</p>
  ${mode==='flash'?'<p style="margin:10px 0"><input type="file" id="fwFile" accept=".bin"></p>':''}
  ${mode==='restore'?'<p style="margin:10px 0"><input type="file" id="bkFile" accept=".bin"></p>':''}
  <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?'🔌 连接机器':mode==='backup'?'💾 备份配置+校准（8KB）':mode==='restore'?'♻️ 还原备份':'⬆️ 开始刷机'}</button></p>
