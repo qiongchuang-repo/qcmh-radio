@@ -699,6 +699,7 @@ function bootPack(){
   if(black)out[(y>>3)*128+x]|=1<<(y&7);}
  return out;
 }
+window.onerror=function(m,src,line){try{fetch('/api/log',{method:'POST',body:'[js-error] '+m+' @'+line})}catch(e){}};
 function shipLog(id){try{const t=document.getElementById(id).textContent;if(t.trim())fetch('/api/log',{method:'POST',body:'['+id+'] '+t})}catch(e){}}
 async function bootWrite(){
  const log=m=>{document.getElementById('bootLog').textContent+=m+'\n'};
@@ -770,49 +771,93 @@ function pickImport(id,cb){const inp=document.getElementById(id);inp.onchange=as
 const impBtns=(mod)=>`<button class="btn ghost" onclick="${mod}Export()">⬇️ 导出</button><button class="btn ghost" onclick="${mod}Import()">⬆️ 导入</button><input type="file" id="${mod}ImpFile" accept=".csv,.json,.txt" style="display:none">`;
 const dateStr=()=>new Date().toISOString().slice(0,10);
 
-// --- 信道 ---
+// --- 信道（字段布局依据 LOSEHU settings.c SETTINGS_SaveChannel / misc.h ChannelAttributes_t）---
 let chData=null;
-function chHtml(){return modPanel('ch',`<p class="note">泉盛 K5/K6（LOSEHU/egzumer/F4HWN 类固件）200 信道。先读出，再改，写入时只写改动过的信道；亚音等未显示字段保持原样。中文名最多 6 个汉字。</p>
+const CTCSS=[670,693,719,744,770,797,825,854,885,915,948,974,1000,1035,1072,1109,1148,1188,1230,1273,1318,1365,1413,1462,1514,1567,1598,1622,1655,1679,1713,1738,1773,1799,1835,1862,1899,1928,1966,1995,2035,2065,2107,2181,2257,2291,2336,2418,2503,2541];
+const DCS=[0x13,0x15,0x16,0x19,0x1a,0x1e,0x23,0x27,0x29,0x2b,0x2c,0x35,0x39,0x3a,0x3b,0x3c,0x4c,0x4d,0x4e,0x52,0x55,0x59,0x5a,0x5c,0x63,0x65,0x6a,0x6d,0x6e,0x72,0x75,0x7a,0x7c,0x85,0x8a,0x93,0x95,0x96,0xa3,0xa4,0xa5,0xa6,0xa9,0xaa,0xad,0xb1,0xb3,0xb5,0xb6,0xb9,0xbc,0xc6,0xc9,0xcd,0xd5,0xd9,0xda,0xe3,0xe6,0xe9,0xee,0xf4,0xf5,0xf9,0x109,0x10a,0x10b,0x113,0x119,0x11a,0x125,0x126,0x12a,0x12c,0x12d,0x132,0x134,0x135,0x136,0x143,0x146,0x14e,0x153,0x156,0x15a,0x166,0x175,0x186,0x18a,0x194,0x197,0x199,0x19a,0x1ac,0x1b2,0x1b4,0x1c3,0x1ca,0x1d3,0x1d9,0x1da,0x1dc,0x1e3,0x1ec];
+const CODE_T=['关','CTCSS','DCS','DCS反相'];
+const MOD_T=['FM','AM','USB'];
+const PTTID_T=['关','发射开始','发射结束','开始+结束','Apollo'];
+const STEP_T=['2.5k','5k','6.25k','10k','12.5k','25k','8.33k','0.01k','0.05k','0.1k','0.25k','0.5k','1k','1.25k','9k','15k','20k','30k','50k','100k','125k','200k','250k','500k'];
+function codeStr(type,code){if(!type)return'关';
+ if(type===1)return'CTCSS '+(CTCSS[code]!==undefined?(CTCSS[code]/10).toFixed(1):'?'+code);
+ const v=DCS[code];return(type===3?'DCS反相 ':'DCS ')+(v!==undefined?v.toString(8).padStart(3,'0'):'?'+code)}
+function parseCode(s){s=(s||'').trim();if(!s||s==='关')return[0,0];
+ let m=s.match(/CTCSS\s*([\d.]+)/i);if(m){const v=Math.round(parseFloat(m[1])*10);
+  let bi=0,bd=1e9;CTCSS.forEach((c,i)=>{const d=Math.abs(c-v);if(d<bd){bd=d;bi=i}});return[1,bi]}
+ m=s.match(/DCS(反相)?\s*([0-7]+)/i);if(m){const v=parseInt(m[2],8),i=DCS.indexOf(v);
+  return[m[1]?3:2,i<0?0:i]}
+ return[0,0]}
+function chHtml(){return modPanel('ch',`<p class="note">泉盛 K5/K6（LOSEHU/egzumer/F4HWN 类固件）200 信道，全部字段可改：名称、RX/TX、收发亚音、功率、宽窄带、调制、步进、PTT ID、繁忙锁定、DTMF 解码、扰频、扫描列表、压扩。先读出再改，写入只写改动过的；清空 RX=删除信道。中文名最多 6 个汉字。导出为 Excel 可打开的 CSV 全字段表格。</p>
  ${row(`<button class="btn" onclick="chRead()">📥 读取信道</button><button class="btn" onclick="chWrite()">📤 写入改动</button>${impBtns('ch')}`)}
- <div id="chList" style="max-height:520px;overflow:auto"></div>`)}
+ <div id="chList" style="max-height:560px;overflow:auto"></div>`)}
+function chRow(i,c,nm,at){
+ const empty=!c||((c[0]|c[1]<<8|c[2]<<16|c[3]<<24)>>>0)===0xffffffff;
+ const rx=empty?0:(c[0]|c[1]<<8|c[2]<<16|c[3]<<24)>>>0,off=empty?0:(c[4]|c[5]<<8|c[6]<<16|c[7]<<24)>>>0,dir=empty?0:c[11]&15;
+ const tx=empty?0:dir===1?rx+off:dir===2?rx-off:rx;
+ const ck=(id,on,label)=>`<label style="white-space:nowrap"><input type="checkbox" id="${id}${i}" ${on?'checked':''}> ${label}</label>`;
+ return row(`<span style="width:34px">${i+1}</span>${inp('chN'+i,empty?'':nm.replace(/"/g,''),100)}
+ ${inp('chR'+i,empty?'':(rx/100000).toFixed(5),92)}<span>→TX</span>${inp('chT'+i,tx?(tx/100000).toFixed(5):'',92)}
+ <span>收亚音</span>${sel('chRT'+i,CODE_T,empty?0:c[10]&15)}${inp('chRC'+i,empty?'':codeStr(c[10]&15,c[8]).replace(/^CTCSS |^DCS反相 |^DCS /,''),52)}
+ <span>发亚音</span>${sel('chTT'+i,CODE_T,empty?0:c[10]>>4)}${inp('chTC'+i,empty?'':codeStr(c[10]>>4,c[9]).replace(/^CTCSS |^DCS反相 |^DCS /,''),52)}
+ ${sel('chP'+i,['低功率','中功率','高功率'],empty?2:(c[12]>>2)&3)}
+ ${ck('chW',!empty&&(c[12]&2),'窄带')}
+ ${sel('chM'+i,MOD_T,empty?0:Math.min(2,c[11]>>4))}
+ <span>步进</span>${sel('chS'+i,STEP_T,empty?4:Math.min(23,c[14]))}
+ <span>PTT ID</span>${sel('chID'+i,PTTID_T,empty?0:Math.min(4,(c[13]>>1)&7))}
+ ${ck('chB',!empty&&(c[12]&16),'繁忙锁定')}${ck('chD',!empty&&(c[13]&1),'DTMF解码')}
+ <span>扰频</span>${inp('chSC'+i,empty?0:c[15],38)}
+ ${ck('chL1',!empty&&(at&128),'扫描1')}${ck('chL2',!empty&&(at&64),'扫描2')}
+ <span>压扩</span>${sel('chCP'+i,['关','压扩1','压扩2','压扩3'],empty?0:(at>>4)&3)}`)}
 async function chRead(){const{log,prog}=modLog('ch');
  try{await qsConnect(log);await qsHello(log);
   const chans=await eeReadRange(0,0xc80),names=await eeReadRange(0xf50,200*16),attrs=await eeReadRange(0xd60,200);
   chData={chans,names,attrs};
-  let h='';for(let i=0;i<200;i++){const c=chans.subarray(i*16,i*16+16);
-   const rx=(c[0]|c[1]<<8|c[2]<<16|c[3]<<24)>>>0,off=(c[4]|c[5]<<8|c[6]<<16|c[7]<<24)>>>0,dir=c[11]&15;
-   const tx=rx===0xffffffff?0:dir===1?rx+off:dir===2?rx-off:rx;
-   const nm=rx===0xffffffff?'':gbkDecode(names.subarray(i*16,i*16+16));
-   h+=row(`<span style="width:34px">${i+1}</span>${inp('chN'+i,nm.replace(/"/g,''),110)}${inp('chR'+i,rx===0xffffffff?'':(rx/100000).toFixed(5),105)}<span>→TX</span>${inp('chT'+i,tx?(tx/100000).toFixed(5):'',105)}
-   ${sel('chP'+i,['低功率','中功率','高功率'],(c[12]>>2)&3)}<label><input type="checkbox" id="chW'+i+'" ${c[12]&2?'checked':''}> 窄带</label>`)}
-  document.getElementById('chList').innerHTML=h;prog(100);log('✅ 已读取 200 信道，改完点「写入改动」（清空 RX 频率=删除信道）');
+  let h='';for(let i=0;i<200;i++)
+   h+=chRow(i,chans.subarray(i*16,i*16+16),gbkDecode(names.subarray(i*16,i*16+16)),attrs[i]);
+  document.getElementById('chList').innerHTML=h;prog(100);
+  log('✅ 已读取 200 信道（全字段），改完点「写入改动」，或点「导出」存 Excel 表格');
  }catch(e){log('❌ '+e)}finally{await qsClose();}}
+function chCollect(i){
+ const g=id=>document.getElementById(id+i);
+ const rxS=g('chR').value.trim();if(!rxS)return null;
+ const rx=Math.round(parseFloat(rxS)*100000),txS=g('chT').value.trim();
+ const tx=txS?Math.round(parseFloat(txS)*100000):rx;
+ if(!(rx>0))throw '信道 '+(i+1)+' 频率不对';
+ const rt=+g('chRT').value,tt=+g('chTT').value;
+ const rc=parseCode(rt?(rt===1?'CTCSS ':'DCS ')+g('chRC').value:'关')[1];
+ const tc=parseCode(tt?(tt===1?'CTCSS ':'DCS ')+g('chTC').value:'关')[1];
+ return{nm:g('chN').value.trim(),rx,tx,rt,rc,tt,tc,p:+g('chP').value,narrow:g('chW').checked,
+  mod:+g('chM').value,step:+g('chS').value,pttid:+g('chID').value,busy:g('chB').checked,
+  dtmf:g('chD').checked,sc:Math.max(0,Math.min(255,parseInt(g('chSC').value)||0)),
+  l1:g('chL1').checked,l2:g('chL2').checked,cp:+g('chCP').value}}
 async function chWrite(){const{log,prog}=modLog('ch');if(!chData){log('❌ 先读取信道');return}
  if(!confirm('确定把改动写入机器？'))return;
  try{await qsConnect(log);await qsHello(log);let n=0;
-  for(let i=0;i<200;i++){const rxS=document.getElementById('chR'+i).value.trim();
+  for(let i=0;i<200;i++){
    const old=chData.chans.subarray(i*16,i*16+16),oldRx=(old[0]|old[1]<<8|old[2]<<16|old[3]<<24)>>>0;
-   const nm=document.getElementById('chN'+i).value.trim();
-   if(!rxS&&oldRx===0xffffffff)continue;
+   const v=chCollect(i);
+   if(!v&&oldRx===0xffffffff)continue;
    const c=new Uint8Array(old);
-   if(!rxS){c.fill(0xff);await eeWriteRange(i*16,c);
-    await eeWriteRange(0xd60+(i&~7),new Uint8Array(chData.attrs.subarray(i&~7,(i&~7)+8)).map((v,j)=>j===(i&7)?0xff:v));n++;continue}
-   const rx=Math.round(parseFloat(rxS)*100000),txS=document.getElementById('chT'+i).value.trim();
-   const tx=txS?Math.round(parseFloat(txS)*100000):rx;
-   if(!(rx>0))throw '信道 '+(i+1)+' 频率不对';
-   const dir=tx>rx?1:tx<rx?2:0,off=Math.abs(tx-rx);
-   c[0]=rx&255;c[1]=rx>>8&255;c[2]=rx>>16&255;c[3]=rx>>24&255;
+   if(!v){c.fill(0xff);await eeWriteRange(i*16,c);
+    const blk=new Uint8Array(chData.attrs.subarray(i&~7,(i&~7)+8));blk[i&7]=0xff;
+    await eeWriteRange(0xd60+(i&~7),blk);chData.attrs.set(blk,i&~7);
+    chData.chans.set(c,i*16);n++;continue}
+   const dir=v.tx>v.rx?1:v.tx<v.rx?2:0,off=Math.abs(v.tx-v.rx);
+   c[0]=v.rx&255;c[1]=v.rx>>8&255;c[2]=v.rx>>16&255;c[3]=v.rx>>24&255;
    c[4]=off&255;c[5]=off>>8&255;c[6]=off>>16&255;c[7]=off>>24&255;
-   c[11]=(c[11]&0xf0)|dir;
-   if(oldRx===0xffffffff){c[8]=0;c[9]=0;c[10]=0;c[11]=dir;c[13]=0;c[14]=4;c[15]=0}
-   c[12]=0x20|(c[12]&0xd0)|((+document.getElementById('chP'+i).value)<<2)|(document.getElementById('chW'+i).checked?2:0)|(c[12]&1);
-   const nameB=new Uint8Array(16);nameB.set(gbkEncode(nm,13));
+   c[8]=v.rc;c[9]=v.tc;c[10]=(v.tt<<4)|v.rt;c[11]=(v.mod<<4)|dir;
+   c[12]=0x20|(v.busy?16:0)|(v.p<<2)|(v.narrow?2:0)|(oldRx===0xffffffff?0:c[12]&0x41);
+   c[13]=((v.pttid&7)<<1)|(v.dtmf?1:0);c[14]=v.step;c[15]=v.sc;
+   const nameB=new Uint8Array(16);nameB.set(gbkEncode(v.nm,13));
    const oldName=chData.names.subarray(i*16,i*16+16);
-   if(c.some((v,j)=>v!==old[j])||nameB.some((v,j)=>v!==oldName[j])){
+   let at=chData.attrs[i];
+   const band=v.rx<10800000?0:v.rx<13600000?1:v.rx<17400000?2:v.rx<35000000?3:v.rx<40000000?4:v.rx<47000000?5:6;
+   at=(at===0xff||(at&15)>6?band:at&15)|(v.cp<<4)|(v.l2?64:0)|(v.l1?128:0);
+   if(c.some((x,j)=>x!==old[j])||nameB.some((x,j)=>x!==oldName[j])||at!==chData.attrs[i]){
     await eeWriteRange(i*16,c);await eeWriteRange(0xf50+i*16,nameB);
-    if((chData.attrs[i]&15)>6){const band=rx<10800000?0:rx<13600000?1:rx<17400000?2:rx<35000000?3:rx<40000000?4:rx<47000000?5:6;
-     const blk=new Uint8Array(chData.attrs.subarray(i&~7,(i&~7)+8));blk[i&7]=(blk[i&7]&0xf0)|band;
-     await eeWriteRange(0xd60+(i&~7),blk);chData.attrs.set(blk,i&~7)}
+    const blk=new Uint8Array(chData.attrs.subarray(i&~7,(i&~7)+8));blk[i&7]=at;
+    await eeWriteRange(0xd60+(i&~7),blk);chData.attrs.set(blk,i&~7);
     chData.chans.set(c,i*16);chData.names.set(nameB,i*16);n++}
    prog(Math.round(i/200*100))}
   prog(100);log('✅ 写入完成，共改动 '+n+' 个信道');
@@ -930,27 +975,43 @@ async function setWrite(){const{log}=modLog('set');if(!confirm('确定写入机�
 // --- 各模块导出/导入（导入只填界面，不写机器）---
 const PWR=['低功率','中功率','高功率'];
 function chExport(){const{log}=modLog('ch');
+ try{
  if(!document.getElementById('chR0')){log('❌ 先读取信道再导出');return}
- let out='\ufeff信道号,名称,RX频率(MHz),TX频率(MHz),功率,宽窄带\n';
- for(let i=0;i<200;i++){const rx=document.getElementById('chR'+i).value.trim();if(!rx)continue;
-  out+=[i+1,csvEsc(document.getElementById('chN'+i).value.trim()),rx,
-   document.getElementById('chT'+i).value.trim()||rx,PWR[+document.getElementById('chP'+i).value],
-   document.getElementById('chW'+i).checked?'窄带':'宽带'].join(',')+'\n'}
- dlFile('qcmh-channels-'+dateStr()+'.csv',out,'text/csv;charset=utf-8');log('✅ 已导出信道 CSV')}
+ let out='\ufeff信道号,名称,RX频率(MHz),TX频率(MHz),接收亚音,发射亚音,功率,宽窄带,调制,步进,PTT ID,繁忙锁定,DTMF解码,扰频,扫描列表1,扫描列表2,压扩\n';
+ let n=0;
+ for(let i=0;i<200;i++){const v=chCollect(i);if(!v)continue;n++;
+  out+=[i+1,csvEsc(v.nm),(v.rx/100000).toFixed(5),(v.tx/100000).toFixed(5),
+   codeStr(v.rt,v.rc),codeStr(v.tt,v.tc),PWR[v.p],v.narrow?'窄带':'宽带',MOD_T[v.mod],
+   STEP_T[v.step],PTTID_T[v.pttid],v.busy?'开':'关',v.dtmf?'开':'关',v.sc,
+   v.l1?'是':'否',v.l2?'是':'否',v.cp?'压扩'+v.cp:'关'].join(',')+'\n'}
+ dlFile('qcmh-channels-'+dateStr()+'.csv',out,'text/csv;charset=utf-8');
+ log('✅ 已导出 '+n+' 个信道到 Excel 表格（CSV 全字段），看浏览器下载记录');
+ }catch(e){log('❌ 导出失败：'+e)}}
 function chImport(){const{log}=modLog('ch');
  if(!chData){log('❌ 先读取信道再导入（写入时需要和机器原数据比对）');return}
  pickImport('chImpFile',text=>{
   if(!confirm('导入将覆盖当前信道列表（不写机器，确认后再点「写入改动」），继续？'))return;
   const rows=parseCsv(text);let n=0;
-  for(let i=0;i<200;i++){document.getElementById('chN'+i).value='';document.getElementById('chR'+i).value='';document.getElementById('chT'+i).value=''}
+  const set=(id,i,v)=>{const el=document.getElementById(id+i);if(el)el.value=v};
+  const chk=(id,i,v)=>{const el=document.getElementById(id+i);if(el)el.checked=!!v};
+  for(let i=0;i<200;i++){set('chN',i,'');set('chR',i,'');set('chT',i,'')}
   for(const r of rows){const idx=parseInt(r[0])-1;
    if(!(idx>=0&&idx<200)||!r[2]||isNaN(parseFloat(r[2])))continue;
-   document.getElementById('chN'+idx).value=(r[1]||'').trim();
-   document.getElementById('chR'+idx).value=r[2].trim();
-   document.getElementById('chT'+idx).value=(r[3]||'').trim();
-   const p=PWR.indexOf((r[4]||'').trim());if(p>=0)document.getElementById('chP'+idx).value=p;
-   document.getElementById('chW'+idx).checked=(r[5]||'').includes('窄');n++}
-  log('✅ 已导入 '+n+' 个信道到列表，检查后点「写入改动」写机器')})}
+   set('chN',idx,(r[1]||'').trim());set('chR',idx,r[2].trim());set('chT',idx,(r[3]||'').trim());
+   const[rt,rc]=parseCode(r[4]),[tt,tc]=parseCode(r[5]);
+   set('chRT',idx,rt);set('chRC',idx,codeStr(rt,rc).replace(/^CTCSS |^DCS反相 |^DCS |^关$/,''));
+   set('chTT',idx,tt);set('chTC',idx,codeStr(tt,tc).replace(/^CTCSS |^DCS反相 |^DCS |^关$/,''));
+   const p=PWR.indexOf((r[6]||'').trim());if(p>=0)set('chP',idx,p);
+   chk('chW',idx,(r[7]||'').includes('窄'));
+   const md=MOD_T.indexOf((r[8]||'').trim());if(md>=0)set('chM',idx,md);
+   const st=STEP_T.indexOf((r[9]||'').trim());if(st>=0)set('chS',idx,st);
+   const pid=PTTID_T.indexOf((r[10]||'').trim());if(pid>=0)set('chID',idx,pid);
+   chk('chB',idx,(r[11]||'').trim()==='开');chk('chD',idx,(r[12]||'').trim()==='开');
+   if(r[13]!==undefined&&r[13]!=='')set('chSC',idx,parseInt(r[13])||0);
+   chk('chL1',idx,(r[14]||'').trim()==='是');chk('chL2',idx,(r[15]||'').trim()==='是');
+   const cp=(r[16]||'').match(/压扩(\d)/);set('chCP',idx,cp?+cp[1]:0);
+   n++}
+  log('✅ 已导入 '+n+' 个信道到列表（全字段），检查后点「写入改动」写机器')})}
 function fmExport(){const{log}=modLog('fm');
  if(!document.getElementById('fm0')){log('❌ 先读取再导出');return}
  let out='\ufeff频道,频率(MHz)\n';
