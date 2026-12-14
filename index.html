@@ -261,10 +261,10 @@ function openModule(i){
  const x=MODULES[i];curNav="mod"+i;renderNav();
  $("#main").innerHTML=`<div class="panel warn"><h3>⚠️ 操作前先备份</h3><p>刷固件、写字库、改设置前，先在「备份 / 还原」模块里<b>备份配置与校准数据</b>；操作期间不要拔线、不要断电。</p></div>
  <div class="panel"><h3 style="font-size:22px">${x[0]} ${x[1]}</h3><p class="note">${x[2]}</p>
- </div>`+(i===0?toolHtml('connect'):i===1?toolHtml('flash'):i===2?toolHtml('backup')+toolHtml('restore'):
+ </div>`+(i===0?toolHtml('connect'):i===1?toolHtml('flash'):i===2?toolHtml('backup')+toolHtml('restore'):i===8?bootHtml():
  `<p class="note" style="margin:8px 0">此模块暂在本站页面内嵌运行（电脑 Chrome；机器正常开机连接）：</p>
  <iframe class="flash" src="${x[3]}" allow="serial; usb" loading="lazy"></iframe>`);
- window.scrollTo(0,0);
+ window.scrollTo(0,0);if(i===8)bootInit();
 }
 function findModel(id){for(const b of DATA)for(const m of b.models)if(m.id===id)return{brand:b.brand,m}}
 function openModel(id){
@@ -445,6 +445,98 @@ async function runTool(mode){
   }
  }catch(e){log('❌ '+e)}
  finally{await qsClose()}
+}
+// ===== 开机图片（LOSEHU 扩容版 EEPROM 0x2080, 128x64 单色）=====
+async function qsEeReadExt(addr,size){
+ await qsSend(new Uint8Array([0x2b,0x05,0x0a,0x00,(addr>>16)&0xff,(addr>>24)&0xff,size,0x00,0xff,0xff,0xff,0xff,addr&0xff,(addr>>8)&0xff]));
+ const r=await qsWait(0x1c);
+ return r.slice(8,8+size);
+}
+async function qsEeWriteExt(addr,data){
+ const pkt=new Uint8Array(14+data.length);
+ pkt.set([0x38,0x05,(10+data.length)&0xff,(10+data.length)>>8,(addr>>16)&0xff,(addr>>24)&0xff,data.length+2,0x01,0xff,0xff,0xff,0xff,addr&0xff,(addr>>8)&0xff]);
+ pkt.set(data,14);
+ await qsSend(pkt);
+ await qsWait(0x1e);
+}
+const BOOT_DESIGNS=[
+ ["琼窗电台",c=>{c.font='bold 26px sans-serif';c.textAlign='center';c.fillText('琼窗电台',64,34);c.font='11px monospace';c.fillText('QCMH.US.CI',64,54)}],
+ ["CQ CQ",c=>{c.font='bold 30px monospace';c.textAlign='center';c.fillText('CQ CQ',64,32);c.font='12px monospace';c.fillText('73! DE QCMH',64,54)}],
+ ["信号塔",c=>{c.lineWidth=3;c.beginPath();c.moveTo(64,10);c.lineTo(44,58);c.moveTo(64,10);c.lineTo(84,58);c.moveTo(52,40);c.lineTo(76,40);c.moveTo(57,26);c.lineTo(71,26);c.stroke();for(const r of[10,18]){c.beginPath();c.arc(64,10,r,-2.4,-0.7);c.stroke();c.beginPath();c.arc(64,10,r,-0.4,0.7);c.stroke()}}],
+ ["卫星",c=>{c.save();c.translate(64,32);c.rotate(-0.5);c.fillRect(-10,-8,20,16);c.fillRect(-38,-5,22,10);c.fillRect(16,-5,22,10);c.restore();c.font='10px monospace';c.textAlign='center';c.fillText('SAT',64,60)}],
+ ["山与太阳",c=>{c.beginPath();c.arc(98,16,9,0,7);c.fill();c.beginPath();c.moveTo(0,58);c.lineTo(34,22);c.lineTo(58,44);c.lineTo(82,18);c.lineTo(128,58);c.closePath();c.fill()}],
+ ["猫脸",c=>{c.lineWidth=3;c.beginPath();c.moveTo(38,26);c.lineTo(38,10);c.lineTo(54,20);c.lineTo(74,20);c.lineTo(90,10);c.lineTo(90,26);c.stroke();c.strokeRect(38,24,52,34);c.fillRect(50,36,6,6);c.fillRect(72,36,6,6);c.beginPath();c.moveTo(58,50);c.lineTo(64,54);c.lineTo(70,50);c.stroke()}],
+ ["爱心电波",c=>{c.beginPath();c.moveTo(64,54);c.bezierCurveTo(28,32,40,8,56,14);c.bezierCurveTo(62,16,64,22,64,26);c.bezierCurveTo(64,22,66,16,72,14);c.bezierCurveTo(88,8,100,32,64,54);c.fill()}],
+ ["波形",c=>{c.lineWidth=3;c.beginPath();for(let x=0;x<128;x++){const y=32+Math.sin(x/7)*16*Math.sin(x/23);x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}],
+ ["月亮星星",c=>{c.beginPath();c.arc(44,30,20,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(56,24,17,0,7);c.fill();c.fillStyle='#000';for(const[x,y]of[[92,14],[108,28],[96,44],[116,50]]){c.fillRect(x-1,y-5,3,11);c.fillRect(x-5,y-1,11,3)}}],
+ ["对讲机",c=>{c.lineWidth=3;c.strokeRect(50,22,28,38);c.beginPath();c.moveTo(56,22);c.lineTo(44,4);c.stroke();c.fillRect(56,30,16,8);for(let i=0;i<3;i++)c.fillRect(56,44+i*5,16,2)}],
+ ["HELLO",c=>{c.font='bold 26px monospace';c.textAlign='center';c.fillText('HELLO!',64,34);c.font='11px monospace';c.fillText('UV-K6 512K',64,54)}],
+ ["73",c=>{c.font='bold 42px monospace';c.textAlign='center';c.fillText('73!',64,44)}],
+];
+let bootSel=0,bootCustom=null;
+function bootDraw(cv,fn){const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,128,64);c.fillStyle='#000';c.strokeStyle='#000';fn(c)}
+function bootHtml(){
+ return `<div class="panel"><h3>🖼️ 开机图片素材（点选一张）</h3>
+ <p class="note">适用于 LOSEHU K/H 扩容版（128×64 单色）。选好后点「写入机器」，机器正常开机连接即可。也可以上传自己的图片自动转换。</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:12px 0">
+ ${BOOT_DESIGNS.map((d,i)=>`<div onclick="bootPick(${i})" id="bootCard${i}" style="cursor:pointer;border:2px solid var(--line);border-radius:10px;padding:6px;text-align:center">
+ <canvas width="128" height="64" id="bootCv${i}" style="width:100%;image-rendering:pixelated;background:#fff;border-radius:4px"></canvas>
+ <div style="font-size:13px;margin-top:4px">${d[0]}</div></div>`).join('')}
+ </div>
+ <p style="margin:10px 0">上传自己的图：<input type="file" id="bootFile" accept="image/*" onchange="bootUpload(this)">
+ <label style="margin-left:10px"><input type="checkbox" id="bootInv"> 反色</label></p>
+ <p>预览：<canvas width="128" height="64" id="bootPrev" style="width:256px;image-rendering:pixelated;background:#fff;border-radius:6px;vertical-align:middle"></canvas></p>
+ <p style="margin:10px 0"><button class="btn" onclick="bootWrite()">⬆️ 写入机器</button>
+ <button class="btn" onclick="bootRead()">📥 读取机器当前开机图</button></p>
+ <pre id="bootLog" style="white-space:pre-wrap;color:var(--mut);font-size:13px"></pre></div>`;
+}
+function bootInit(){BOOT_DESIGNS.forEach((d,i)=>bootDraw(document.getElementById('bootCv'+i),d[1]));bootPick(0)}
+function bootPick(i){bootSel=i;bootCustom=null;
+ BOOT_DESIGNS.forEach((d,j)=>document.getElementById('bootCard'+j).style.borderColor=j===i?'var(--acc)':'var(--line)');
+ bootDraw(document.getElementById('bootPrev'),BOOT_DESIGNS[i][1]);}
+function bootUpload(inp){const f=inp.files[0];if(!f)return;
+ const img=new Image();img.onload=()=>{const cv=document.getElementById('bootPrev'),c=cv.getContext('2d');
+ c.fillStyle='#fff';c.fillRect(0,0,128,64);
+ const sc=Math.min(128/img.width,64/img.height),w=img.width*sc,h=img.height*sc;
+ c.drawImage(img,(128-w)/2,(64-h)/2,w,h);
+ const d=c.getImageData(0,0,128,64);
+ for(let i=0;i<d.data.length;i+=4){const g=(d.data[i]+d.data[i+1]+d.data[i+2])/3<128?0:255;d.data[i]=d.data[i+1]=d.data[i+2]=g;d.data[i+3]=255}
+ c.putImageData(d,0,0);bootCustom=true;};
+ img.src=URL.createObjectURL(f);}
+function bootPack(){
+ const c=document.getElementById('bootPrev').getContext('2d');
+ const d=c.getImageData(0,0,128,64).data,inv=document.getElementById('bootInv').checked;
+ const out=new Uint8Array(1024);
+ for(let y=0;y<64;y++)for(let x=0;x<128;x++){
+  let black=d[(y*128+x)*4]<128;if(inv)black=!black;
+  if(black)out[(y>>3)*128+x]|=1<<(y&7);}
+ return out;
+}
+async function bootWrite(){
+ const log=m=>{document.getElementById('bootLog').textContent+=m+'\n'};
+ document.getElementById('bootLog').textContent='';
+ try{
+  const data=bootPack();
+  await qsConnect(log);await qsHello(log);
+  for(let i=0;i<1024;i+=0x80){await qsEeWriteExt(0x2080+i,data.subarray(i,i+0x80));log('写入 '+Math.round((i+0x80)/1024*100)+'%')}
+  log('✅ 开机图已写入，重启机器看看效果（菜单里开机信息需设为图片）');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}
+}
+async function bootRead(){
+ const log=m=>{document.getElementById('bootLog').textContent+=m+'\n'};
+ document.getElementById('bootLog').textContent='';
+ try{
+  await qsConnect(log);await qsHello(log);
+  const buf=new Uint8Array(1024);
+  for(let i=0;i<1024;i+=0x80)buf.set(await qsEeReadExt(0x2080+i,0x80),i);
+  const cv=document.getElementById('bootPrev'),c=cv.getContext('2d');
+  const img=c.createImageData(128,64);
+  for(let y=0;y<64;y++)for(let x=0;x<128;x++){
+   const black=(buf[(y>>3)*128+x]>>(y&7))&1,g=black?0:255,o=(y*128+x)*4;
+   img.data[o]=img.data[o+1]=img.data[o+2]=g;img.data[o+3]=255;}
+  c.putImageData(img,0,0);bootCustom=true;
+  log('✅ 已读取机器当前开机图（显示在预览里）');
+ }catch(e){log('❌ '+e)}finally{await qsClose()}
 }
 </script>
 </body>
