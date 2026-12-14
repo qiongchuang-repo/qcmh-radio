@@ -434,7 +434,7 @@ async function qsFlash2(img,log,prog){
  log('✅ 刷写完成，机器将自动重启（首次开机写资源包时别拔线）');
 }
 function toolHtml(mode){
- return `<div class="panel"><h3>🛠️ 本站工具（不跳转）</h3>
+ return `<div class="panel"><h3>🛠️ 本站工具</h3>
  <p class="note">${mode==='flash'?'顺序：先正常开机插线备份 → 关机（线别拔）→ 按住 PTT 开机进刷机模式（手电筒常亮）→ 选固件 .bin 点开始。':mode==='flash2'?'K1/V3 专用：先正常开机备份 → 关机（线别拔）→ 按住 PTT 开机进 DFU 模式（屏幕不亮属正常）→ 选固件 .bin 点开始。刷完别急着拔线，部分固件首次开机要写资源包。':'机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。'}</p>
  ${mode==='flash'||mode==='flash2'?'<p style="margin:10px 0"><input type="file" id="fwFile" accept=".bin"></p>':''}
  ${mode==='restore'?'<p style="margin:10px 0"><input type="file" id="bkFile" accept=".bin"></p>':''}
