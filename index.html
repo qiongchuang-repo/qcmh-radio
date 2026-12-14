@@ -413,7 +413,7 @@ async function qsFlash2(img,log,prog){
  for(let i=0;i<5;i++){const r=await qsWait(0x18,15000);
    bl=new TextDecoder().decode(r.slice(20,36)).split('\0')[0];}
  log('检测到 DFU 模式，Bootloader：'+bl);
- for(let i=0;i<3;i++){await qsSend(new Uint8Array([0x30,0x05,0x08,0x00,0x3f,0x00,0x00,0x00]));
+ for(let i=0;i<3;i++){await qsSend(new Uint8Array([0x30,0x05,0x04,0x00,0x3f,0x00,0x00,0x00]));
    await qsWait(0x18,5000);}
  log('握手完成，开始刷写（共 '+Math.ceil(img.length/256)+' 页）…');
  const pages=Math.ceil(img.length/256),x4=(Date.now()/10)>>>0;
