@@ -751,10 +751,29 @@ const sel=(id,opts,v)=>`<select id="${id}" style="padding:6px;border-radius:8px;
  opts.map((o,i)=>`<option value="${i}"${i===v?' selected':''}>${o}</option>`).join('')+`</select>`;
 const row=(cells)=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap">${cells}</div>`;
 
+// --- 导出/导入通用 ---
+function dlFile(name,content,type){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([content],{type:type||'text/plain;charset=utf-8'}));
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const csvEsc=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+function parseCsv(text){const rows=[];let row=[],cell='',q=false;
+ text=text.replace(/^\ufeff/,'');
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+  else if(ch==='"')q=true;
+  else if(ch===','){row.push(cell);cell=''}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);cell='';if(row.some(c=>c!==''))rows.push(row);row=[]}
+  else cell+=ch}
+ row.push(cell);if(row.some(c=>c!==''))rows.push(row);return rows}
+function pickImport(id,cb){const inp=document.getElementById(id);inp.onchange=async()=>{
+ const f=inp.files[0];inp.value='';if(!f)return;cb(await f.text())};inp.click()}
+const impBtns=(mod)=>`<button class="btn ghost" onclick="${mod}Export()">⬇️ 导出</button><button class="btn ghost" onclick="${mod}Import()">⬆️ 导入</button><input type="file" id="${mod}ImpFile" accept=".csv,.json,.txt" style="display:none">`;
+const dateStr=()=>new Date().toISOString().slice(0,10);
+
 // --- 信道 ---
 let chData=null;
 function chHtml(){return modPanel('ch',`<p class="note">泉盛 K5/K6（LOSEHU/egzumer/F4HWN 类固件）200 信道。先读出，再改，写入时只写改动过的信道；亚音等未显示字段保持原样。中文名最多 6 个汉字。</p>
- ${row(`<button class="btn" onclick="chRead()">📥 读取信道</button><button class="btn" onclick="chWrite()">📤 写入改动</button>`)}
+ ${row(`<button class="btn" onclick="chRead()">📥 读取信道</button><button class="btn" onclick="chWrite()">📤 写入改动</button>${impBtns('ch')}`)}
  <div id="chList" style="max-height:520px;overflow:auto"></div>`)}
 async function chRead(){const{log,prog}=modLog('ch');
  try{await qsConnect(log);await qsHello(log);
@@ -801,7 +820,7 @@ async function chWrite(){const{log,prog}=modLog('ch');if(!chData){log('❌ 先�
 
 // --- 收音机 ---
 function fmHtml(){return modPanel('fm',`<p class="note">FM 收音机 20 个频道（64.0–108.0 MHz，清空=删除）。</p>
- ${row(`<button class="btn" onclick="fmRead()">📥 读取</button><button class="btn" onclick="fmWrite()">📤 写入</button>`)}
+ ${row(`<button class="btn" onclick="fmRead()">📥 读取</button><button class="btn" onclick="fmWrite()">📤 写入</button>${impBtns('fm')}`)}
  <div id="fmList"></div>`)}
 async function fmRead(){const{log}=modLog('fm');
  try{await qsConnect(log);await qsHello(log);const b=await eeReadRange(0xe40,40);
@@ -820,7 +839,7 @@ async function fmWrite(){const{log}=modLog('fm');if(!confirm('确定写入收音
 
 // --- MDC ---
 function mdcHtml(){return modPanel('mdc',`<p class="note">MDC1200 联系人最多 21 条，名字只能英文/数字（固件限制，最多 14 字符）。本机 MDC ID 一并读写。</p>
- ${row(`<span>本机 MDC ID</span>${inp('mdcOwn','',90)}<button class="btn" onclick="mdcRead()">📥 读取</button><button class="btn" onclick="mdcWrite()">📤 写入</button>`)}
+ ${row(`<span>本机 MDC ID</span>${inp('mdcOwn','',90)}<button class="btn" onclick="mdcRead()">📥 读取</button><button class="btn" onclick="mdcWrite()">📤 写入</button>${impBtns('mdc')}`)}
  <div id="mdcList"></div>`)}
 async function mdcRead(){const{log}=modLog('mdc');
  try{await qsConnect(log);await qsHello(log);
@@ -852,7 +871,7 @@ async function mdcWrite(){const{log}=modLog('mdc');if(!confirm('确定写入 MDC
 
 // --- DTMF ---
 function dtmfHtml(){return modPanel('dtmf',`<p class="note">DTMF 联系人 16 条：名字最多 4 个汉字（或 8 个英文），ID 为 3 位字符。</p>
- ${row(`<button class="btn" onclick="dtmfRead()">📥 读取</button><button class="btn" onclick="dtmfWrite()">📤 写入</button>`)}
+ ${row(`<button class="btn" onclick="dtmfRead()">📥 读取</button><button class="btn" onclick="dtmfWrite()">📤 写入</button>${impBtns('dtmf')}`)}
  <div id="dtmfList"></div>`)}
 async function dtmfRead(){const{log}=modLog('dtmf');
  try{await qsConnect(log);await qsHello(log);const b=await eeReadRange(0x1c00,256);
@@ -878,7 +897,7 @@ const SET_FIELDS=[['squelch',0xe71,'静噪等级',0,9],['vox',0xe75,'声控 VOX 
  ['voice',0xea0,'语音播报(0关1中文2英文)',0,2],['roger',0xea9,'首尾音(0关1ROGER2MDC尾3MDC首4MDC首尾5MDC首+ROGER)',0,5],
  ['txVfo',0xeab,'主通道(0=A 1=B)',0,1],['pwDisp',0xe97,'开机显示(0关1图片2文字，仅扩容版)',0,2]];
 function setHtml(){return modPanel('set',`<p class="note">常用机器设置 + 开机文字（扩容版，每行最多 9 个汉字）。先读取再改。</p>
- ${row(`<button class="btn" onclick="setRead()">📥 读取设置</button><button class="btn" onclick="setWrite()">📤 写入设置</button>`)}
+ ${row(`<button class="btn" onclick="setRead()">📥 读取设置</button><button class="btn" onclick="setWrite()">📤 写入设置</button>${impBtns('set')}`)}
  <div id="setList"></div>`)}
 async function setRead(){const{log}=modLog('set');
  try{await qsConnect(log);await qsHello(log);
@@ -907,6 +926,96 @@ async function setWrite(){const{log}=modLog('set');if(!confirm('确定写入机�
    log('✅ 设置+开机文字写入完成，重启机器生效')}
   else log('✅ 设置写入完成，重启机器生效');
  }catch(e){log('❌ '+e)}finally{await qsClose();}}
+
+// --- 各模块导出/导入（导入只填界面，不写机器）---
+const PWR=['低功率','中功率','高功率'];
+function chExport(){const{log}=modLog('ch');
+ if(!document.getElementById('chR0')){log('❌ 先读取信道再导出');return}
+ let out='\ufeff信道号,名称,RX频率(MHz),TX频率(MHz),功率,宽窄带\n';
+ for(let i=0;i<200;i++){const rx=document.getElementById('chR'+i).value.trim();if(!rx)continue;
+  out+=[i+1,csvEsc(document.getElementById('chN'+i).value.trim()),rx,
+   document.getElementById('chT'+i).value.trim()||rx,PWR[+document.getElementById('chP'+i).value],
+   document.getElementById('chW'+i).checked?'窄带':'宽带'].join(',')+'\n'}
+ dlFile('qcmh-channels-'+dateStr()+'.csv',out,'text/csv;charset=utf-8');log('✅ 已导出信道 CSV')}
+function chImport(){const{log}=modLog('ch');
+ if(!chData){log('❌ 先读取信道再导入（写入时需要和机器原数据比对）');return}
+ pickImport('chImpFile',text=>{
+  if(!confirm('导入将覆盖当前信道列表（不写机器，确认后再点「写入改动」），继续？'))return;
+  const rows=parseCsv(text);let n=0;
+  for(let i=0;i<200;i++){document.getElementById('chN'+i).value='';document.getElementById('chR'+i).value='';document.getElementById('chT'+i).value=''}
+  for(const r of rows){const idx=parseInt(r[0])-1;
+   if(!(idx>=0&&idx<200)||!r[2]||isNaN(parseFloat(r[2])))continue;
+   document.getElementById('chN'+idx).value=(r[1]||'').trim();
+   document.getElementById('chR'+idx).value=r[2].trim();
+   document.getElementById('chT'+idx).value=(r[3]||'').trim();
+   const p=PWR.indexOf((r[4]||'').trim());if(p>=0)document.getElementById('chP'+idx).value=p;
+   document.getElementById('chW'+idx).checked=(r[5]||'').includes('窄');n++}
+  log('✅ 已导入 '+n+' 个信道到列表，检查后点「写入改动」写机器')})}
+function fmExport(){const{log}=modLog('fm');
+ if(!document.getElementById('fm0')){log('❌ 先读取再导出');return}
+ let out='\ufeff频道,频率(MHz)\n';
+ for(let i=0;i<20;i++){const v=document.getElementById('fm'+i).value.trim();if(v)out+=(i+1)+','+v+'\n'}
+ dlFile('qcmh-fm-'+dateStr()+'.csv',out,'text/csv;charset=utf-8');log('✅ 已导出收音机 CSV')}
+function fmImport(){const{log}=modLog('fm');pickImport('fmImpFile',text=>{
+ if(!confirm('导入将覆盖当前收音机列表（不写机器），继续？'))return;
+ if(!document.getElementById('fm0'))document.getElementById('fmList').innerHTML=
+  Array.from({length:20},(_,i)=>row(`<span style="width:34px">${i+1}</span>${inp('fm'+i,'',90)}<span>MHz</span>`)).join('');
+ for(let i=0;i<20;i++)document.getElementById('fm'+i).value='';
+ let n=0;for(const r of parseCsv(text)){const idx=parseInt(r[0])-1;
+  if(idx>=0&&idx<20&&r[1]&&!isNaN(parseFloat(r[1]))){document.getElementById('fm'+idx).value=r[1].trim();n++}}
+ log('✅ 已导入 '+n+' 个频道到列表，检查后点「写入」')})}
+function mdcExport(){const{log}=modLog('mdc');
+ if(!document.getElementById('mdcI0')){log('❌ 先读取再导出');return}
+ let out='\ufeff序号,ID,名字\n';
+ for(let i=0;i<21;i++){const id=document.getElementById('mdcI'+i).value.trim();
+  if(id)out+=[i+1,id,csvEsc(document.getElementById('mdcN'+i).value.trim())].join(',')+'\n'}
+ dlFile('qcmh-mdc-'+dateStr()+'.csv',out,'text/csv;charset=utf-8');log('✅ 已导出 MDC CSV')}
+function mdcImport(){const{log}=modLog('mdc');pickImport('mdcImpFile',text=>{
+ if(!confirm('导入将覆盖当前 MDC 列表（不写机器），继续？'))return;
+ if(!document.getElementById('mdcI0'))document.getElementById('mdcList').innerHTML=
+  Array.from({length:21},(_,i)=>row(`<span style="width:34px">${i+1}</span>${inp('mdcI'+i,'',80)}${inp('mdcN'+i,'',150)}`)).join('');
+ for(let i=0;i<21;i++){document.getElementById('mdcI'+i).value='';document.getElementById('mdcN'+i).value=''}
+ let n=0;for(const r of parseCsv(text)){if(n>=21)break;
+  if(r[1]&&!isNaN(parseInt(r[1]))){document.getElementById('mdcI'+n).value=r[1].trim();
+   document.getElementById('mdcN'+n).value=(r[2]||'').trim();n++}}
+ log('✅ 已导入 '+n+' 条 MDC 到列表，检查后点「写入」')})}
+function dtmfExport(){const{log}=modLog('dtmf');
+ if(!document.getElementById('dtN0')){log('❌ 先读取再导出');return}
+ let out='\ufeff序号,名字,ID\n';
+ for(let i=0;i<16;i++){const nm=document.getElementById('dtN'+i).value.trim(),id=document.getElementById('dtI'+i).value.trim();
+  if(nm||id)out+=[i+1,csvEsc(nm),csvEsc(id)].join(',')+'\n'}
+ dlFile('qcmh-dtmf-'+dateStr()+'.csv',out,'text/csv;charset=utf-8');log('✅ 已导出 DTMF CSV')}
+function dtmfImport(){const{log}=modLog('dtmf');pickImport('dtmfImpFile',text=>{
+ if(!confirm('导入将覆盖当前 DTMF 列表（不写机器），继续？'))return;
+ if(!document.getElementById('dtN0'))document.getElementById('dtmfList').innerHTML=
+  Array.from({length:16},(_,i)=>row(`<span style="width:34px">${i+1}</span>${inp('dtN'+i,'',120)}${inp('dtI'+i,'',70)}`)).join('');
+ for(let i=0;i<16;i++){document.getElementById('dtN'+i).value='';document.getElementById('dtI'+i).value=''}
+ let n=0;for(const r of parseCsv(text)){if(n>=16)break;
+  if((r[1]||'').trim()||(r[2]||'').trim()){document.getElementById('dtN'+n).value=(r[1]||'').trim();
+   document.getElementById('dtI'+n).value=(r[2]||'').trim();n++}}
+ log('✅ 已导入 '+n+' 条 DTMF 到列表，检查后点「写入」')})}
+function setExport(){const{log}=modLog('set');
+ if(!document.getElementById('set_squelch')){log('❌ 先读取设置再导出');return}
+ const o={};for(const[id]of SET_FIELDS)o[id]=+document.getElementById('set_'+id).value;
+ o.bl=+document.getElementById('set_bl').value;
+ const w1=document.getElementById('set_w1'),w2=document.getElementById('set_w2');
+ if(w1)o.w1=w1.value;if(w2)o.w2=w2.value;
+ dlFile('qcmh-settings-'+dateStr()+'.json',JSON.stringify(o,null,2),'application/json');
+ log('✅ 已导出设置 JSON')}
+function setImport(){const{log}=modLog('set');pickImport('setImpFile',text=>{
+ let o;try{o=JSON.parse(text)}catch(e){log('❌ 文件不是有效的 JSON');return}
+ if(!confirm('导入将覆盖当前设置表单（不写机器），继续？'))return;
+ if(!document.getElementById('set_squelch')){
+  let h=SET_FIELDS.map(([id,addr,label])=>row(`<span style="width:300px">${label}</span>${inp('set_'+id,'',70)}`)).join('');
+  h+=row(`<span style="width:300px">背光亮度(1-10)</span>${inp('set_bl','',70)}`);
+  h+=row(`<span style="width:300px">开机文字第一行</span>${inp('set_w1','',200)}`);
+  h+=row(`<span style="width:300px">开机文字第二行</span>${inp('set_w2','',200)}`);
+  document.getElementById('setList').innerHTML=h}
+ for(const[id]of SET_FIELDS)if(o[id]!==undefined)document.getElementById('set_'+id).value=o[id];
+ if(o.bl!==undefined)document.getElementById('set_bl').value=o.bl;
+ if(o.w1!==undefined&&document.getElementById('set_w1'))document.getElementById('set_w1').value=o.w1;
+ if(o.w2!==undefined&&document.getElementById('set_w2'))document.getElementById('set_w2').value=o.w2;
+ log('✅ 已导入设置到表单，检查后点「写入设置」')})}
 
 // --- 中文字库/检索 ---
 function fontHtml(){return modPanel('font',`<p class="note">LOSEHU 扩容版（K 后缀 2Mbit / H 后缀 4Mbit）刷完固件后写入，只需一次。先下载两个文件，再分别选文件写入：字库写到 0x2480，拼音检索写到 0x20000。写入约几分钟，期间不要拔线。</p>
