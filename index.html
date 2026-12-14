@@ -296,9 +296,7 @@ function openModel(id){
    <li>刷完自动重启。从原厂固件刷过来的，建议恢复一次出厂（按住 PTT+侧键1 开机进隐藏菜单），信道重新写。</li>
   </ol>
   </div>`+(m.web===1?toolHtml('backup')+toolHtml('flash'):
-  toolHtml('backup')+toolHtml('restore')+
-  `<div class="panel"><p class="note">K1/V3 的 DFU 刷机协议与老版不同，本站刷机工具还在研究中；刷固件这一步先用下方内嵌的社区工具 ${flashName}（本站页面内运行，不跳转）。备份/还原已是本站自研。</p>
-  <iframe class="flash" src="${flashUrl}" allow="serial; usb" loading="lazy"></iframe></div>`);
+  toolHtml('backup')+toolHtml('restore')+toolHtml('flash2'));
  }else{
   h+=`<div class="panel"><h3><span class="n">2</span> 刷机方式</h3>
   <p>${m.steps||"这个机型没有社区网页刷机工具，需要下载官方/开源固件包，在电脑上用对应软件刷。先备份原厂数据，核对准确型号与硬件版本，再按软件提示刷入。"}</p></div>`;
@@ -408,17 +406,44 @@ async function qsFlash(fw,version,log,prog){
  }
  log('✅ 刷写完成，机器将自动重启');
 }
+async function qsFlash2(img,log,prog){
+ if(img.length>0x1d000)throw '固件太大（'+img.length+' 字节），中止';
+ log('等待机器进入 DFU 模式（关机后按住 PTT 开机，屏幕不亮）…');
+ let bl='';
+ for(let i=0;i<5;i++){const r=await qsWait(0x18,15000);
+   bl=new TextDecoder().decode(r.slice(20,36)).split('\0')[0];}
+ log('检测到 DFU 模式，Bootloader：'+bl);
+ for(let i=0;i<3;i++){await qsSend(new Uint8Array([0x30,0x05,0x08,0x00,0x3f,0x00,0x00,0x00]));
+   await qsWait(0x18,5000);}
+ log('握手完成，开始刷写（共 '+Math.ceil(img.length/256)+' 页）…');
+ const pages=Math.ceil(img.length/256),x4=(Date.now()/10)>>>0;
+ for(let p=0;p<pages;p++){
+  let err=1,tries=0;
+  while(err&&tries<5){
+   const cmd=new Uint8Array(16+256);
+   cmd.set([0x19,0x05,0x0c,0x01,x4&0xff,(x4>>8)&0xff,(x4>>16)&0xff,(x4>>24)&0xff,p&0xff,p>>8,pages&0xff,pages>>8]);
+   cmd.set(img.subarray(p*256,p*256+256),16);
+   await qsSend(cmd);
+   const r=await qsWait(0x1a,10000);
+   err=r[10]|(r[11]<<8);tries++;
+   if(err)log('第 '+(p+1)+' 页出错 err='+err+'，重试…');
+  }
+  if(err)throw '第 '+(p+1)+' 页刷写失败，已中止';
+  prog(Math.round((p+1)/pages*100));
+ }
+ log('✅ 刷写完成，机器将自动重启（首次开机写资源包时别拔线）');
+}
 function toolHtml(mode){
  return `<div class="panel"><h3>🛠️ 本站工具（不跳转）</h3>
- <p class="note">${mode==='flash'?'顺序：先正常开机插线备份 → 关机（线别拔）→ 按住 PTT 开机进刷机模式（手电筒常亮）→ 选固件 .bin 点开始。':'机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。'}</p>
- ${mode==='flash'?'<p style="margin:10px 0"><input type="file" id="fwFile" accept=".bin"></p>':''}
+ <p class="note">${mode==='flash'?'顺序：先正常开机插线备份 → 关机（线别拔）→ 按住 PTT 开机进刷机模式（手电筒常亮）→ 选固件 .bin 点开始。':mode==='flash2'?'K1/V3 专用：先正常开机备份 → 关机（线别拔）→ 按住 PTT 开机进 DFU 模式（屏幕不亮属正常）→ 选固件 .bin 点开始。刷完别急着拔线，部分固件首次开机要写资源包。':'机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。'}</p>
+ ${mode==='flash'||mode==='flash2'?'<p style="margin:10px 0"><input type="file" id="fwFile" accept=".bin"></p>':''}
  ${mode==='restore'?'<p style="margin:10px 0"><input type="file" id="bkFile" accept=".bin"></p>':''}
  <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?'🔌 连接机器':mode==='backup'?'💾 备份配置+校准（8KB）':mode==='restore'?'♻️ 还原备份':'⬆️ 开始刷机'}</button></p>
- <div style="background:var(--card2);border-radius:8px;height:10px;overflow:hidden"><div id="toolProg" style="height:100%;width:0;background:var(--acc);transition:.2s"></div></div>
- <pre id="toolLog" style="white-space:pre-wrap;color:var(--mut);font-size:13px;margin-top:10px;min-height:40px"></pre></div>`;
+ <div style="background:var(--card2);border-radius:8px;height:10px;overflow:hidden"><div id="toolProg-${mode}" style="height:100%;width:0;background:var(--acc);transition:.2s"></div></div>
+ <pre id="toolLog-${mode}" style="white-space:pre-wrap;color:var(--mut);font-size:13px;margin-top:10px;min-height:40px"></pre></div>`;
 }
 async function runTool(mode){
- const logEl=document.getElementById('toolLog'),progEl=document.getElementById('toolProg');
+ const logEl=document.getElementById('toolLog-'+mode),progEl=document.getElementById('toolProg-'+mode);
  const log=m=>{logEl.textContent+=m+'\n'};
  const prog=p=>{progEl.style.width=p+'%'};
  logEl.textContent='';prog(0);
@@ -444,6 +469,17 @@ async function runTool(mode){
    prog(100);
    await qsSend(new Uint8Array([0xdd,0x05]));
    log('✅ 还原完成，机器重启中');
+  }else if(mode==='flash2'){
+   const f=document.getElementById('fwFile').files[0];
+   if(!f)throw '先选择固件 .bin 文件';
+   if(!confirm('确认这是 K1/V3（PY32）专用固件？刷错可能变砖。'))throw '已取消';
+   let img=new Uint8Array(await f.arrayBuffer());
+   const sp=img[0]|(img[1]<<8)|(img[2]<<16)|(img[3]<<24),rv=img[4]|(img[5]<<8)|(img[6]<<16)|(img[7]<<24);
+   if(!((sp&0xfff00000)>>>0===0x20000000&&(rv&0xfff00000)>>>0===0x08000000)){
+     const{fw,version}=fwUnpack(img,log);img=fw;
+     log('已识别为打包固件，解包后刷写');
+   }
+   await qsFlash2(img,log,prog);
   }else if(mode==='flash'){
    const f=document.getElementById('fwFile').files[0];
    if(!f)throw '先选择固件 .bin 文件';
