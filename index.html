@@ -441,7 +441,9 @@ async function qsClose(){/* 保持连接，跨模块复用；点「断开连接�
 async function qsDisconnect(){try{await qsReader.cancel()}catch(e){}try{await qsPort.close()}catch(e){}qsPort=null;alert('已断开连接')}
 async function qsHello(log){
  await qsSend(new Uint8Array([0x14,0x05,0x04,0x00,0xff,0xff,0xff,0xff]));
- const r=await qsWait(0x15);
+ let r;try{r=await qsWait(0x15)}catch(e){
+   try{await qsReader.cancel()}catch(_){}try{await qsPort.close()}catch(_){}qsPort=null;
+   throw '机器无响应，已自动断开。确认机器正常开机（不在刷机模式）、写频线插到底，再点一次连接';}
  const v=new TextDecoder().decode(r.slice(4,20)).split('\0')[0];
  log('已连接，机器固件版本：'+v);return v;
 }
