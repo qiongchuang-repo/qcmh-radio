@@ -181,24 +181,29 @@ const DATA=[
    ["官方原版固件","3.00.xx 系列（官网）","https://en.qsfj.com/products/3002"]],
   boot:["UVMod 自定义","改开机图/频率范围生成固件","https://whosmatt.github.io/uvmod/"]},
  {id:"tk11",name:"TK11",desc:"泉盛新款 · 官方软件升级",web:0,
+  steps:"官方升级程序流程：正常开机插线先备份信道 → 关机后按官方升级说明的按键组合开机进升级模式 → 官方程序选固件写入。按键组合以官网升级包内说明为准，别套用 K 系列的按住 PTT。",
   hw:"TK11 无社区网页刷机，用官方升级程序 + 固件包，下载后在电脑上刷。",
   fw:[["官方固件与写频软件","泉盛官网产品页下载","https://en.qsfj.com/"]],
   boot:null},
 ]},
 {brand:"宝锋",en:"Baofeng",models:[
  {id:"uv-5r",name:"UV-5R 系列",desc:"经典机型 · CHIRP 写频",web:0,
+  steps:"UV-5R 没有用户固件升级，只有写频：关机插好 K 头写频线 → 正常开机（音量调到中间）→ CHIRP 里 Radio → Download From Radio 先读出存档备份 → 改信道 → Upload To Radio 写回。没有按住 PTT 开机这一步。",
   hw:"UV-5R 家族型号极多（5R/5RA/5RB/5RE/F8HP…），固件互不通用且官方很少放固件，一般只写频不刷机。刷机前务必核对机身标签的准确型号。",
   fw:[["官方软件与手册","BTECH 宝锋官方支持站（按型号搜）","https://baofengtech.com/support/"]],
   boot:null},
  {id:"uv-82",name:"UV-82",desc:"双 PTT · CHIRP 写频",web:0,
+  steps:"与 UV-5R 相同：无固件升级，只有写频。关机插线 → 正常开机 → CHIRP 先 Download 读出备份 → 改信道 → Upload 写回。",
   hw:"以写频为主，固件升级走官方软件，型号必须对准。",
   fw:[["官方软件与手册","BTECH 宝锋官方支持站","https://baofengtech.com/support/"]],
   boot:null},
  {id:"bf-888s",name:"BF-888S",desc:"单段机 · 电脑写频",web:0,
+  steps:"无屏幕无固件升级，只有电脑写频：关机插线 → 正常开机 → 写频软件先读出备份 → 改频率/亚音 → 写回。",
   hw:"无屏幕单段机，只能用写频线 + 软件改频率，无固件可刷。",
   fw:[["官方软件与手册","BTECH 宝锋官方支持站","https://baofengtech.com/support/"]],
   boot:null},
  {id:"dm-1701",name:"DM-1701 / DM-1702",desc:"DMR 数字机 · OpenGD77",web:0,
+  steps:"先用官方 CPS 正常开机备份校准与码表 → 关机（线别拔）→ 按住 PTT + 侧键 SK1 开机进 DFU 模式（LED 红绿闪、屏幕黑）→ OpenGD77 CPS 的 Extras → Firmware Loader 选 donor 文件 + OpenGD77 固件写入。",
   hw:"可刷开源 OpenGD77 固件（功能大增），用电脑端工具刷，刷前备份原厂固件与校准。",
   fw:[["OpenGD77 固件","开源 DMR 固件项目","https://www.opengd77.com/"],
       ["官方软件与手册","BTECH 宝锋官方支持站","https://baofengtech.com/support/"]],
@@ -206,14 +211,17 @@ const DATA=[
 ]},
 {brand:"其他品牌",en:"More",models:[
  {id:"anytone",name:"AnyTone AT-D878UV / D168UV",desc:"DMR 机 · 官方 CPS 升级",web:0,
+  steps:"先正常开机用 CPS 读出码表备份（CPS 版本须与固件版本一致）→ 关机（线别拔）→ 按住 PTT + 顶部键 PF3 开机，红灯闪烁 = 升级模式 → CPS 里 Tool → Firmware and Icon Update 选 .spi 写入 → 刷完关机，按住 PTT + PF1 开机确认 Initialize 初始化（会清码表）→ 再用新版 CPS 把备份码表写回。",
   hw:"固件与 CPS 必须同版本配套，用官方软件升级，升级前导出代码插头备份。",
   fw:[["AnyTone 官方下载","固件 / CPS / 驱动","https://www.anytone.net/download"]],
   boot:null},
  {id:"wouxun",name:"欧讯 KG-UV9D / UV8D",desc:"官方软件写频升级",web:0,
+  steps:"官方写频软件流程：正常开机插线 → 软件里 Read from Radio 先读出备份 → 改信道/设置 → Write to Radio 写回。固件升级用官网对应型号升级包，按包内说明操作，不要套用其他品牌按键组合。",
   hw:"用欧讯官方写频软件，固件按准确型号下载。",
   fw:[["欧讯官方站","产品与软件下载","https://www.wouxun.com/"]],
   boot:null},
  {id:"opengd77",name:"Radioddity GD-77 / RD-5R",desc:"OpenGD77 开源固件",web:0,
+  steps:"先备份校准与码表 → 关机（线别拔）→ GD-77 按住 PTT 下方两个侧键 SK1+SK2 开机，RD-5R 按住橙色呼叫键 + 黑色功能键开机（屏幕黑、LED 亮）→ OpenGD77 CPS 的 Extras → Firmware Loader 写入。",
   hw:"刷 OpenGD77 后功能大幅增强，电脑端工具刷机，先备份。",
   fw:[["OpenGD77 固件","开源 DMR 固件项目","https://www.opengd77.com/"]],
   boot:null},
@@ -292,7 +300,7 @@ function openModel(id){
   <iframe class="flash" src="${flashUrl}" allow="serial; usb" loading="lazy"></iframe></div>`);
  }else{
   h+=`<div class="panel"><h3><span class="n">2</span> 刷机方式</h3>
-  <p>这个机型没有社区网页刷机工具，需要下载官方/开源固件包，在电脑上用对应软件刷。步骤：备份原厂数据 → 核对准确型号与硬件版本 → 按软件提示进入升级模式刷入 → 刷完恢复出厂并重新写频。</p></div>`;
+  <p>${m.steps||"这个机型没有社区网页刷机工具，需要下载官方/开源固件包，在电脑上用对应软件刷。先备份原厂数据，核对准确型号与硬件版本，再按软件提示刷入。"}</p></div>`;
  }
  h+=`<div class="panel"><h3><span class="n">3</span> 开机图 / 中文字体</h3>`+
  (m.boot?`<div class="fw"><div><div class="t">${m.boot[0]}</div><div class="d">${m.boot[1]}</div></div>
