@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>琼窗电台 qcmh · 泉盛宝锋对讲机网页刷机固件站</title>
 <meta name="description" content="琼窗电台 qcmh.us.ci：泉盛 UV-K1/K5/K6、宝锋 UV-5R 等对讲机网页刷机站，打开网页就能刷固件、换开机图、写信道、中文字库写入与校准备份，支持 LOSEHU、F4HWN、egzumer、八荒等固件下载。">
-<meta name="keywords" content="琼窗电台,qcmh,对讲机刷机,泉盛,UV-K5,UV-K6,UV-K1,宝锋,UV-5R,网页刷机,固件下载,LOSEHU,F4HWN,开机图,信道写入,中文字库">
+<meta name="keywords" content="琼窗电台,qcmh,对讲机刷机,泉盛,UV-K5,UV-K6,UV-K1,UV-K10 Pro,宝锋,UV-5R,网页刷机,固件下载,LOSEHU,F4HWN,开机图,信道写入,中文字库">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://qcmh.us.ci/">
 <meta property="og:type" content="website">
@@ -280,6 +280,16 @@ const DATA=[
    ["⬇ egzumer v0.22","经典英文入门固件，菜单简单","https://github.com/egzumer/uv-k5-firmware-custom/releases/download/v0.22/egzumer_v0.22.packed.bin"],
    ["官方原版固件","3.00.xx 系列（官网）","https://en.qsfj.com/products/3002"]],
   boot:["UVMod 自定义","改开机图/频率范围生成固件","https://whosmatt.github.io/uvmod/"]},
+ {id:"uv-k10-pro",name:"UV-K10 Pro",desc:"PY32F071 · GPS + Si4732 短波",web:0,
+  steps:"<b>刷机步骤（谨慎）：</b>① 先用固件自带的在线工具（Olafi 在线 Studio / TonTo 说明里的工具）<b>备份配置与校准数据</b>并存好；② 下载选定的固件包并解压核对文件；③ 关机后用 USB-C 线连接电脑，<b>按住 PTT 开机</b>进入 DFU 刷机模式；④ 在固件自带在线工具里选主固件写入，期间不要拔线、不要断电；⑤ 刷完重启后，按固件说明再装中文字库 / App 资源。<br><b>本站说明：</b>本站刷机模块<b>尚未在 UV-K10 Pro 实机验证</b>，不保证可用。优先用固件自带在线工具；确要用本站「固件升级」模块里的 K1/V3 DFU 入口尝试，请先备份校准、核对 Bootloader 版本，并自行承担风险。",
+  hw:"UV-K10 Pro 为 PY32F071 主控，带 GPS 与 Si4732 短波接收。注意区分 Bootloader 版本：中文版 BL 8.01.10 / 英文版 BL 8.02.05，刷前先在机器里确认，固件包要与版本对应，别混刷。与 K1/K5 V3 同为 PY32，但机型不同，固件不能直接互刷。",
+  fw:[
+   ["⬇ TonTo 通透固件 v1.0.2","基于 F4HWN Fusion 的 K10 Pro 社区固件（zip 包，点开直接下载）","https://github.com/iittu/TonTo-uvk10pro/releases/download/v1.0.2/TonTo-v1.0.2-UV-K10-Pro.zip"],
+   ["⬇ Olafi 中文固件 v1.2.2（.bin）","K10 Pro 中文社区固件，带在线 Studio（点开直接下载）","https://github.com/iittu/uvk10pro-Olafi-firmware/releases/download/v1.2.2/Olafi-K10-Pro.bin"],
+   ["⬇ Olafi 中文固件 v1.2.2（zip 包）","同上，压缩包版（含配套文件以包内说明为准）","https://github.com/iittu/uvk10pro-Olafi-firmware/releases/download/v1.2.2/Olafi-K10-Pro.zip"],
+   ["TonTo 项目页","刷机说明与版本更新看这里","https://github.com/iittu/TonTo-uvk10pro"],
+   ["Olafi 项目页","在线 Studio 入口与字库/App 说明看这里","https://github.com/iittu/uvk10pro-Olafi-firmware"]],
+  boot:["Olafi 项目页（字库/App）","刷完主固件后按项目说明装中文字库与 App 资源","https://github.com/iittu/uvk10pro-Olafi-firmware"]},
  {id:"tk11",name:"TK11",desc:"泉盛新款 · 官方软件升级",web:0,
   steps:"官方升级程序流程：正常开机插线先备份信道 → 关机后按官方升级说明的按键组合开机进升级模式 → 官方程序选固件写入。按键组合以官网升级包内说明为准，别套用 K 系列的按住 PTT。",
   hw:"TK11 无社区网页刷机，用官方升级程序 + 固件包，下载后在电脑上刷。",
