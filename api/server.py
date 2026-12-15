@@ -144,6 +144,31 @@ class H(BaseHTTPRequestHandler):
             with open("/opt/tools-api/tool.log", "a") as f:
                 f.write("=== " + datetime.datetime.now().isoformat() + chr(10) + body + chr(10))
             self.send_json({"ok": True})
+
+        elif u.path == "/api/chpack":
+            # User-submitted channel pack: validated, stored for owner review before publishing.
+            n = min(int(self.headers.get("Content-Length") or 0), 32768)
+            try:
+                data = json.loads(self.rfile.read(n).decode("utf-8", "ignore"))
+                region = str(data.get("region", ""))[:20]
+                chans = data.get("channels", [])
+                assert region and isinstance(chans, list) and 1 <= len(chans) <= 200
+                clean = []
+                for c in chans:
+                    name = str(c[0])[:12]
+                    rx, tx, tone = float(c[1]), float(c[2]), float(c[3])
+                    assert 100 <= rx <= 1000 and 100 <= tx <= 1000 and 0 <= tone <= 300
+                    clean.append([name, round(rx, 5), round(tx, 5), round(tone, 1)])
+            except Exception:
+                self.send_json({"ok": False, "error": "数据格式不对"}, 400); return
+            import datetime, os
+            path = "/opt/tools-api/chpacks.jsonl"
+            if os.path.exists(path) and os.path.getsize(path) > 1048576:
+                self.send_json({"ok": False, "error": "提交已满，稍后再试"}, 429); return
+            with open(path, "a") as f:
+                f.write(json.dumps({"time": datetime.datetime.now().isoformat(),
+                    "region": region, "channels": clean}, ensure_ascii=False) + chr(10))
+            self.send_json({"ok": True, "count": len(clean)})
         else:
             self.send_json({"ok": False, "error": "not found"}, 404)
 
