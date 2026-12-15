@@ -404,6 +404,7 @@ function renderList(){
 const CHANGELOG=[
  {v:"v1.2",date:"2026-12-16",title:"反馈入口",items:[
   "侧边栏「关于」区新增反馈入口：抖音、Telegram @qiongCz，刷机遇到问题或机型不支持可以直接联系站长",
+  "网页刷机机型页新增四步流程示意图：正常开机备份 → 关机不拔线 → 按住 PTT 开机 → 网页写入，一看就懂",
  ],itemsEn:[
   "Feedback links added in the sidebar About section: Douyin and Telegram @qiongCz",
  ]},
@@ -476,6 +477,24 @@ function openModule(i){
  window.scrollTo(0,0);if(i===8)bootInit();
 }
 function findModel(id){for(const b of DATA)for(const m of b.models)if(m.id===id)return{brand:b.brand,m}}
+
+function flashDiagram(){
+ const steps=[[L('正常开机','Power on'),L('插写频线 · 先备份','Cable in · back up')],
+ [L('关机不拔线','Power off'),L('线保持连接','Keep cable in')],
+ [L('按住 PTT 开机','Hold PTT + power'),L('手电筒常亮=刷机模式','Torch on = flash mode')],
+ [L('网页选固件写入','Pick firmware'),L('等进度走完再拔线','Wait until done')]];
+ let boxes='';
+ steps.forEach((st,k)=>{
+  const x=10+k*195;
+  boxes+=`<g><rect x="${x}" y="20" width="170" height="150" rx="16" fill="#1e2a42" stroke="#3d5a8a" stroke-width="2"/>
+  <circle cx="${x+85}" cy="62" r="26" fill="#ffb020"/><text x="${x+85}" y="72" text-anchor="middle" font-size="28" font-weight="bold" fill="#1a1405">${k+1}</text>
+  <text x="${x+85}" y="118" text-anchor="middle" font-size="21" font-weight="bold" fill="#f2f6ff">${st[0]}</text>
+  <text x="${x+85}" y="148" text-anchor="middle" font-size="16" fill="#b3c2dd">${st[1]}</text></g>`;
+  if(k<3)boxes+=`<text x="${x+182}" y="105" text-anchor="middle" font-size="30" fill="#ffb020">→</text>`;
+ });
+ return `<svg viewBox="0 0 790 190" style="width:100%;height:auto;display:block;margin:6px 0 12px" role="img" aria-label="flash steps diagram">${boxes}</svg>`;
+}
+
 function openModel(id){
  const {brand,m}=findModel(id);curNav=id;renderNav();trackVisit(id);
  const flashUrl=m.flashUrl||(m.web===1?FLASH1:m.web===2?FLASH2:null);
@@ -489,6 +508,7 @@ function openModel(id){
    <a class="btn ghost" href="${f[2]}" target="_blank" rel="noopener">${L('去下载','Download')}</a></div>`).join("")+`</div>`;
  if(m.web){
   h+=`<div class="panel"><h3><span class="n">2</span> ${L('网页刷机（电脑 Chrome / Edge）','Web flashing (desktop Chrome / Edge)')}</h3>
+  ${flashDiagram()}
   <ol class="steps">
    <li><b>先备份</b>：机器<b>正常开机</b>，插上写频线（插到底），用下方本站「备份配置+校准」工具连接备份（校准区在 0x1E00–0x1FFF，已包含在内），文件存好（建议用机器 SN 号命名）。</li>
    <li>下载好上面选定的固件 .bin 文件。</li>
