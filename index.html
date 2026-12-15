@@ -406,6 +406,7 @@ const CHANGELOG=[
   "侧边栏「关于」区新增反馈入口：抖音、Telegram @qiongCz，刷机遇到问题或机型不支持可以直接联系站长",
   "网页刷机机型页新增四步流程示意图：正常开机备份 → 关机不拔线 → 按住 PTT 开机 → 网页写入，一看就懂",
   "信道写入新增「信道包」：全国通用+各省中继/直频按地区分组，勾选后一键填入空信道位（公开资料整理，以当地公示为准）",
+  "信道包新增「上传我的信道分享」：读出机器信道后可提交给站长，审核后加入信道包供大家使用",
  ],itemsEn:[
   "Feedback links added in the sidebar About section: Douyin and Telegram @qiongCz",
  ]},
@@ -1073,7 +1074,7 @@ function packHtml(){
  <p class="note">勾选要写入的信道，点「填入信道列表」填到空信道位（先读取信道），再点「写入改动」。数据为公开资料整理，仅供参考，上中继以当地无线电管理机构公示为准；发射请遵守业余无线电法规。</p>
  <div id="packList" style="max-height:420px;overflow:auto"></div>
  <div style="margin-top:8px"><button class="btn" onclick="packApply()">✅ 填入信道列表</button>
- <button class="btn ghost" onclick="packAll(true)">全选</button><button class="btn ghost" onclick="packAll(false)">清空勾选</button></div>
+ <button class="btn ghost" onclick="packAll(true)">全选</button><button class="btn ghost" onclick="packAll(false)">清空勾选</button><button class="btn ghost" onclick="packUpload()">⬆️ 上传我的信道分享</button></div>
  </div></div>`}
 function packToggle(){const b=document.getElementById('packBox');
  b.style.display=b.style.display==='none'?'block':'none';
@@ -1191,6 +1192,22 @@ async function chWrite(){const{log,prog}=modLog('ch');if(!chData){log('❌ 先�
    prog(Math.round(i/200*100))}
   prog(100);log('✅ 写入完成，共改动 '+n+' 个信道');
  }catch(e){log('❌ '+e)}finally{await qsClose();}}
+
+
+async function packUpload(){const{log}=modLog('ch');
+ if(!chData){log('❌ 先点「读取信道」，再上传分享');return}
+ const chans=[];
+ for(let i=0;i<200;i++){const v=chCollect(i);if(!v)continue;
+  chans.push([(v.nm||('信道'+(i+1))).slice(0,12),v.rx/100000,v.tx/100000,
+   v.tt===1?CTCSS[v.tc]/10:0])}
+ if(!chans.length){log('❌ 没有可上传的信道');return}
+ const region=prompt('这批信道是哪个地区的？（如：江苏常州）共 '+chans.length+' 个信道，提交后站长审核再发布到信道包。');
+ if(!region)return;
+ try{const r=await fetch('/api/chpack',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({region:region.slice(0,20),channels:chans})});
+  const d=await r.json();
+  log(d.ok?'✅ 已提交 '+d.count+' 个信道，站长审核后会加入信道包，感谢分享！':'❌ 提交失败：'+(d.error||r.status));
+ }catch(e){log('❌ 提交失败：'+e)}}
 
 // --- 收音机 ---
 function fmHtml(){return modPanel('fm',`<p class="note">FM 收音机 20 个频道（64.0–108.0 MHz，清空=删除）。</p>
