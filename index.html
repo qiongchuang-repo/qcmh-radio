@@ -405,6 +405,7 @@ const CHANGELOG=[
  {v:"v1.2",date:"2026-12-16",title:"反馈入口",items:[
   "侧边栏「关于」区新增反馈入口：抖音、Telegram @qiongCz，刷机遇到问题或机型不支持可以直接联系站长",
   "网页刷机机型页新增四步流程示意图：正常开机备份 → 关机不拔线 → 按住 PTT 开机 → 网页写入，一看就懂",
+  "信道写入新增「信道包」：全国通用+各省中继/直频按地区分组，勾选后一键填入空信道位（公开资料整理，以当地公示为准）",
  ],itemsEn:[
   "Feedback links added in the sidebar About section: Douyin and Telegram @qiongCz",
  ]},
@@ -1028,6 +1029,76 @@ function pickImport(id,cb){const inp=document.getElementById(id);inp.onchange=as
 const impBtns=(mod)=>`<button class="btn ghost" onclick="${mod}Export()">⬇️ 导出</button><button class="btn ghost" onclick="${mod}Import()">⬆️ 导入</button><input type="file" id="${mod}ImpFile" accept=".xlsx,.csv,.json,.txt" style="display:none">`;
 const dateStr=()=>new Date().toISOString().slice(0,10);
 
+// --- 信道包（公开资料整理，仅供参考，上中继以当地无线电管理机构公示为准）---
+const CH_PACKS=[
+["全国通用",[
+ ["V段直频",145.500,145.500,0],["U段直频",438.500,438.500,0],
+ ["V段守候",144.900,144.900,0],["U段守候",439.750,434.750,88.5],
+ ["应急V",145.000,145.000,0],["卫星下行",145.800,145.800,0]]],
+["北京",[["北京U中继",438.450,432.950,88.5],["北京V中继",145.750,145.150,88.5]]],
+["天津",[["天津U直频",438.500,438.500,0],["天津V直频",144.350,144.350,0]]],
+["河北",[["石家庄U",439.650,434.650,74.4],["石家庄V",145.425,144.825,0]]],
+["山西",[["太原U",439.750,434.750,88.5],["大同U",439.625,431.125,88.5]]],
+["内蒙古",[["呼市U",438.500,432.800,88.5],["临河U",434.600,439.600,88.5]]],
+["辽宁",[["沈阳U",438.800,433.800,88.5],["大连U",439.500,434.500,88.5],["丹东U",439.600,434.600,77.0]]],
+["吉林",[["长春V直频",145.775,145.775,0]]],
+["黑龙江",[["哈尔滨V",145.850,144.150,88.5],["大庆V直频",145.750,145.750,0]]],
+["上海",[["上海U中继",439.625,434.625,88.5],["上海V守候",144.900,144.900,0]]],
+["江苏",[["南京U",439.475,430.475,88.5],["无锡U",438.550,433.550,88.5],["苏州U",438.025,433.025,88.5],["南通U",439.215,434.215,88.5],["扬州V",145.450,144.850,88.5]]],
+["浙江",[["杭州U",439.450,434.450,107.2],["宁波V",145.440,144.840,88.5],["温州V",145.420,144.820,88.5],["平湖U",439.125,431.125,88.5]]],
+["安徽",[["合肥U",439.725,434.725,88.5],["宿州U",439.675,431.675,97.4]]],
+["福建",[["福州U",439.750,434.750,88.5],["厦门U",439.650,434.650,88.5]]],
+["江西",[["南昌U",439.7125,434.7125,88.5]]],
+["山东",[["济南U",439.750,434.750,88.5],["青岛U",439.650,434.650,88.5],["日照U",438.5125,433.5125,88.5]]],
+["河南",[["郑州U",439.650,434.650,88.5],["开封U",439.650,431.650,88.5],["新乡U",439.150,434.150,88.5],["安阳V",147.975,144.075,88.5]]],
+["湖北",[["武汉U",438.900,433.900,88.5],["襄阳U",439.925,434.925,88.5],["襄阳V",145.650,144.150,88.5]]],
+["湖南",[["长沙U",439.750,434.750,88.5],["永州U",439.375,430.375,88.5]]],
+["广东",[["广州U",439.750,434.750,88.5],["深圳U",439.460,434.460,88.5],["江门U",439.925,434.925,88.5],["湛江U",439.700,434.700,88.5]]],
+["广西",[["桂林U",439.600,434.600,0],["钦州U",439.225,431.225,88.5]]],
+["海南",[["海口U",439.750,434.750,88.5]]],
+["重庆",[["重庆V中继",147.850,144.550,88.5],["重庆V守候",144.900,144.900,0]]],
+["四川",[["成都U",439.475,434.475,88.5],["成都V",147.475,144.075,88.5]]],
+["贵州",[["贵阳U",439.450,434.450,71.9],["贵阳业余",439.850,434.850,88.5],["遵义U",431.850,439.850,110.9]]],
+["云南",[["昆明U",439.750,434.750,88.5],["楚雄V",147.875,144.075,88.5]]],
+["西藏",[["拉萨U",439.750,434.750,88.5]]],
+["陕西",[["西安U",431.675,439.900,77.0],["宝鸡V",147.950,144.150,88.5],["榆林V",147.895,144.095,88.5]]],
+["甘肃",[["兰州U",439.500,433.500,131.8]]],
+["青海",[["西宁V中继",147.970,144.170,88.5]]],
+["宁夏",[["银川U",439.750,434.750,88.5]]],
+["新疆",[["乌鲁木齐V",144.700,144.100,250.3],["喀什U",433.500,438.500,118.8]]],
+];
+function packHtml(){
+ return `<div style="margin:10px 0"><button class="btn ghost" onclick="packToggle()">📦 信道包（按地区勾选写入）</button>
+ <div id="packBox" style="display:none;margin-top:8px">
+ <p class="note">勾选要写入的信道，点「填入信道列表」填到空信道位（先读取信道），再点「写入改动」。数据为公开资料整理，仅供参考，上中继以当地无线电管理机构公示为准；发射请遵守业余无线电法规。</p>
+ <div id="packList" style="max-height:420px;overflow:auto"></div>
+ <div style="margin-top:8px"><button class="btn" onclick="packApply()">✅ 填入信道列表</button>
+ <button class="btn ghost" onclick="packAll(true)">全选</button><button class="btn ghost" onclick="packAll(false)">清空勾选</button></div>
+ </div></div>`}
+function packToggle(){const b=document.getElementById('packBox');
+ b.style.display=b.style.display==='none'?'block':'none';
+ if(b.style.display==='block'&&!document.getElementById('packList').innerHTML){
+  document.getElementById('packList').innerHTML=CH_PACKS.map((p,pi)=>
+   `<div style="margin:8px 0"><b>${p[0]}</b><br>`+p[1].map((c,ci)=>
+   `<label style="display:inline-block;margin:3px 10px 3px 0;white-space:nowrap"><input type="checkbox" class="packCk" data-p="${pi}" data-c="${ci}"> ${c[0]} ${c[1].toFixed(4)}${c[2]!==c[1]?' / TX '+c[2].toFixed(4):''}${c[3]?' · '+c[3]:''}</label>`).join('')+'</div>').join('')}}
+function packAll(on){document.querySelectorAll('.packCk').forEach(x=>x.checked=on)}
+function packApply(){const{log}=modLog('ch');
+ if(!chData){log('❌ 先点「读取信道」，再填入信道包');return}
+ const sel=[...document.querySelectorAll('.packCk:checked')].map(x=>CH_PACKS[+x.dataset.p][1][+x.dataset.c]);
+ if(!sel.length){log('❌ 先勾选要写入的信道');return}
+ let n=0;
+ for(const c of sel){
+  let slot=-1;
+  for(let i=0;i<200;i++){if(!document.getElementById('chR'+i).value.trim()){slot=i;break}}
+  if(slot<0){log('⚠️ 信道位已满，填入 '+n+' 个');return}
+  document.getElementById('chN'+slot).value=c[0].slice(0,6);
+  document.getElementById('chR'+slot).value=c[1].toFixed(5);
+  document.getElementById('chT'+slot).value=c[2].toFixed(5);
+  if(c[3]){document.getElementById('chTT'+slot).value='1';
+   document.getElementById('chTC'+slot).value=c[3].toFixed(1)}
+  n++}
+ log('✅ 已填入 '+n+' 个信道到空位，检查后点「写入改动」')}
+
 // --- 信道（字段布局依据 LOSEHU settings.c SETTINGS_SaveChannel / misc.h ChannelAttributes_t）---
 let chData=null;
 const CTCSS=[670,693,719,744,770,797,825,854,885,915,948,974,1000,1035,1072,1109,1148,1188,1230,1273,1318,1365,1413,1462,1514,1567,1598,1622,1655,1679,1713,1738,1773,1799,1835,1862,1899,1928,1966,1995,2035,2065,2107,2181,2257,2291,2336,2418,2503,2541];
@@ -1046,6 +1117,7 @@ function parseCode(s){s=(s||'').trim();if(!s||s==='关')return[0,0];
   return[m[1]?3:2,i<0?0:i]}
  return[0,0]}
 function chHtml(){return modPanel('ch',`<p class="note">泉盛 K5/K6（LOSEHU/egzumer/F4HWN 类固件）200 信道，全部字段可改：名称、RX/TX、收发亚音、功率、宽窄带、调制、步进、PTT ID、繁忙锁定、DTMF 解码、扰频、扫描列表、压扩。先读出再改，写入只写改动过的；清空 RX=删除信道。中文名最多 6 个汉字。导出为 Excel 可打开的 CSV 全字段表格。</p>
+ ${packHtml()}
  ${row(`<button class="btn" onclick="chRead()">📥 读取信道</button><button class="btn" onclick="chWrite()">📤 写入改动</button>${impBtns('ch')}`)}
  <div id="chList" style="max-height:560px;overflow:auto;white-space:nowrap"></div>`)}
 function chRow(i,c,nm,at){
