@@ -178,18 +178,39 @@ canvas{border:1px solid var(--line2);box-shadow:0 4px 18px rgba(0,0,0,.4)}
 <div class="layout">
 <aside>
  <div class="logo">📻 琼窗<span>电台</span></div>
- <div class="logo-sub">对讲机固件 · 网页刷机 · 写频</div>
+ <div class="logo-sub" id="logoSub">对讲机固件 · 网页刷机 · 写频</div>
  <input class="search" id="q" placeholder="🔍 搜型号 K5 / UV-5R…">
- <nav id="nav"></nav><button class="btn ghost" style="margin:14px 8px" onclick="qsDisconnect()">⏏️ 断开连接</button>
- <div class="side-foot">固件来自官方与开源项目<br>刷机风险自负 · 先备份校准<br>qcmh.us.ci</div>
+ <nav id="nav"></nav><button class="btn ghost" id="discBtn" style="margin:14px 8px" onclick="qsDisconnect()">⏏️ 断开连接</button>
+ <div class="side-foot" id="sideFoot">固件来自官方与开源项目<br>刷机风险自负 · 先备份校准<br>qcmh.us.ci</div>
 </aside>
 <main id="main"></main>
 <div id="connBar" style="position:fixed;top:14px;right:18px;z-index:50;display:flex;gap:10px;align-items:center;background:rgba(13,18,32,.85);border:1px solid var(--line);border-radius:999px;padding:7px 8px 7px 16px;backdrop-filter:blur(8px)">
+<button class="btn ghost" id="langBtn" style="padding:7px 12px" onclick="setLang(LANG==='en'?'zh':'en')">EN</button>
 <span id="connStat" style="font-size:13px;color:var(--mut)">未连接</span>
 <button class="btn" id="connBtn" style="padding:7px 16px" onclick="globalConnect()">🔌 连接机器</button>
 </div>
 </div>
 <script>
+let LANG='zh';try{LANG=localStorage.getItem('qcmh-lang')==='en'?'en':'zh'}catch(e){}
+const L=(zh,en)=>LANG==='en'?en:zh;
+const _visited=new Set();
+function trackVisit(page){if(_visited.has(page))return;_visited.add(page);
+ try{fetch('/api/visit',{method:'POST',body:page})}catch(e){}}
+function setLang(l){LANG=l;try{localStorage.setItem('qcmh-lang',l)}catch(e){}applyLang()}
+function applyLang(){
+ const lb=document.getElementById('langBtn');if(lb)lb.textContent=LANG==='en'?'中文':'EN';
+ const ls=document.getElementById('logoSub');if(ls)ls.textContent=L('对讲机固件 · 网页刷机 · 写频','Radio firmware · Web flashing · Programming');
+ const q=document.getElementById('q');if(q)q.placeholder=L('🔍 搜型号 K5 / UV-5R…','🔍 Search model K5 / UV-5R…');
+ const db=document.getElementById('discBtn');if(db)db.textContent=L('⏏️ 断开连接','⏏️ Disconnect');
+ const sf=document.getElementById('sideFoot');if(sf)sf.innerHTML=L('固件来自官方与开源项目<br>刷机风险自负 · 先备份校准<br>qcmh.us.ci','Firmware from official & open-source projects<br>Flash at your own risk · Back up calibration first<br>qcmh.us.ci');
+ if(typeof qsPort==='undefined'||!qsPort){const st=document.getElementById('connStat');if(st)st.textContent=L('未连接','Not connected');
+  const cb=document.getElementById('connBtn');if(cb)cb.textContent=L('🔌 连接机器','🔌 Connect radio');}
+ document.documentElement.lang=LANG==='en'?'en':'zh-CN';
+ if(curNav==='home')goHome();else if(curNav==='changelog')openChangelog();
+ else if(curNav==='faq')openFaq();
+ else if(/^mod\d+$/.test(curNav))openModule(+curNav.slice(3));
+ else openModel(curNav);
+}
 const FLASH1="https://egzumer.github.io/uvtools/";
 const FLASH2="https://armel.github.io/uvtools2/?mode=flash";
 const DUMP2="https://armel.github.io/uvtools2/?mode=dump";
@@ -212,11 +233,26 @@ const MODULES=[
  ["🧪","固件选择下载","按机型整理好的固件直达下载（本站不在线编译）","https://k5.vicicode.com/#/idea/losehu"],
  ["🔁","Bootloader 工具","多固件引导相关工具（进阶）",K5+"#/tool/bl"],
 ];
+const MODULES_EN=[
+ ["Connect / Info","Power on, plug in the cable, tap Connect (top right) to see radio & firmware info"],
+ ["Firmware Upgrade","Hold PTT while powering on to enter upgrade mode, then flash here"],
+ ["Backup / Restore","Back up config & calibration (required before flashing), or restore"],
+ ["Channels","Edit/import channel frequencies and names, write to radio"],
+ ["FM Radio","Edit and write FM broadcast channel presets"],
+ ["MDC Contacts","Edit and write MDC1200 contact list"],
+ ["DTMF Contacts","Edit and write DTMF contacts / numbers"],
+ ["Radio Settings","Read/write boot text, menu parameters and more"],
+ ["Boot Image","Custom boot image: built-in designs or upload your own"],
+ ["Chinese Font / Search","Write after flashing expanded-memory firmware (once only)"],
+ ["Satellite TLE","Write satellite TLE ephemeris for Doppler firmware"],
+ ["Firmware Downloads","Curated direct firmware downloads by model (no online build)"],
+ ["Bootloader Tool","Multi-firmware bootloader tools (advanced, read-only here)"],
+];
 function modulesHtml(){
  return `<div class="grid">`+MODULES.map((x,i)=>`<div class="model" onclick="openModule(${i})">
-  <div class="nm">${x[0]} ${x[1]}</div><div class="ds">${x[2]}</div>
-  <span class="tag web">打开模块 →</span></div>`).join("")+`</div>
- <p class="note" style="margin-top:10px">全部模块均为本站自研工具，直接在本页操作。电脑 Chrome 打开，机器正常开机连接；只有「固件升级」需要按住 PTT 开机进升级模式。</p>`;
+  <div class="nm">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div><div class="ds">${LANG==='en'?MODULES_EN[i][1]:x[2]}</div>
+  <span class="tag web">${L('打开模块 →','Open module →')}</span></div>`).join("")+`</div>
+ <p class="note" style="margin-top:10px">${L('全部模块均为本站自研工具，直接在本页操作。电脑 Chrome 打开，机器正常开机连接；只有「固件升级」需要按住 PTT 开机进升级模式。','All modules are built into this site and run right on this page. Use desktop Chrome; connect with the radio powered on normally — only Firmware Upgrade needs PTT-held power-on.')}</p>`;
 }
 
 const DATA=[
@@ -341,14 +377,14 @@ const DATA=[
 const $=s=>document.querySelector(s);
 let curNav="home";
 function renderNav(){
- let h=`<div class="nav-item ${curNav==='home'?'on':''}" onclick="goHome()">🏠 首页总览</div>`;
+ let h=`<div class="nav-item ${curNav==='home'?'on':''}" onclick="goHome()">🏠 ${L('首页总览','Home')}</div>`;
  for(const b of DATA){
-  h+=`<div class="nav-sec">${b.brand} ${b.en}</div>`+b.models.map(m=>
-   `<div class="nav-item ${curNav===m.id?'on':''}" onclick="openModel('${m.id}')">📻 ${m.name}${m.web?'<span class="dot">● 网页刷</span>':''}</div>`).join("");
+  h+=`<div class="nav-sec">${LANG==='en'?b.en:b.brand+' '+b.en}</div>`+b.models.map(m=>
+   `<div class="nav-item ${curNav===m.id?'on':''}" onclick="openModel('${m.id}')">📻 ${m.name}${m.web?'<span class="dot">● '+L('网页刷','Web flash')+'</span>':''}</div>`).join("");
  }
- h+=`<div class="nav-sec">功能模块</div>`+MODULES.map((x,i)=>
-  `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${x[1]}</div>`).join("");
- h+=`<div class="nav-sec">关于</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 更新日志<span class="dot">v1.0</span></div>`;
+ h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
+  `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.1</span></div>`;
  $("#nav").innerHTML=h;
 }
 function renderList(){
@@ -357,15 +393,28 @@ function renderList(){
  for(const b of DATA){
   const ms=b.models.filter(m=>!q||(b.brand+m.name+m.desc).toLowerCase().includes(q));
   if(!ms.length)continue;
-  html+=`<div class="brand"><h2>${b.brand}<small>${b.en}</small></h2><div class="grid">`+
+  html+=`<div class="brand"><h2>${LANG==='en'?b.en:b.brand}<small>${LANG==='en'?'':b.en}</small></h2><div class="grid">`+
    ms.map(m=>`<div class="model" onclick="openModel('${m.id}')">
      <div class="nm">${m.name}</div><div class="ds">${m.desc}</div>
-     <span class="tag ${m.web?'web':'dl'}">${m.web?'🌐 网页直接刷':'⬇️ 固件/软件下载'}</span></div>`).join("")+
+     <span class="tag ${m.web?'web':'dl'}">${m.web?L('🌐 网页直接刷','🌐 Web flashing'):L('⬇️ 固件/软件下载','⬇️ Firmware / software')}</span></div>`).join("")+
    `</div></div>`;
  }
- $("#list").innerHTML=html||'<p class="note" style="margin-top:20px">没找到这个型号，换个关键词试试。</p>';
+ $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.1",date:"2026-12-15",title:"全量备份 · 英文版 · FAQ",items:[
+  "备份模块新增「一键全量备份」：一次读完全局 8KB，打包 zip 下载（内含全局/配置/校准三个 .bin 和说明），原来的分档单独备份保留不变",
+  "新增中英文切换（右上角按钮，记住选择）：导航、模块、按钮、首页与警告双语，FAQ 双语；机型教程长文暂为中文",
+  "新增常见问题 FAQ 页：连接不上、刷一半断了怎么救、校准丢了、手机能刷吗、固件选哪个版本、备份怎么恢复",
+  "固件下载区标注当前收录版本，社区固件出新版后本站更新直链并记入更新日志",
+  "访问统计（站长私有）：只记访问次数与机型页，不记个人信息，页面上不显示任何数字",
+ ],itemsEn:[
+  "One-click full backup: reads the whole 8KB EEPROM and downloads a zip (full/config/calibration .bin + readme); per-tier backup kept",
+  "Chinese/English toggle (top right, remembered): nav, modules, buttons, home and warnings bilingual; FAQ bilingual; long model tutorials still in Chinese",
+  "New FAQ page: connection issues, recovering an interrupted flash, lost calibration, phone flashing, choosing firmware, restoring backups",
+  "Firmware downloads show the currently listed versions; links are updated when community firmware releases new versions",
+  "Private visit stats for the site owner only: page counts only, no personal data, nothing shown on the site",
+ ]},
  {v:"v1.0",date:"2026-12-15",title:"首发上线",items:[
   "全站自研 Web Serial 工具上线，零内嵌、零跳转：刷固件（DP32 老版 + K1/V3 PY32 DFU）、备份/还原三档（全局/配置/校准）、信道全字段写入、开机图片（内置素材+上传，缩放/偏移/阈值可调）、中文字库+拼音检索、机器设置、收音机、MDC/DTMF 联系人、卫星星历、Bootloader 只读查看",
   "信道/收音机/MDC/DTMF 导出真 Excel（.xlsx，固定字段带下拉选择），改完可导入回来；机器设置 JSON 导出/导入",
@@ -376,45 +425,65 @@ const CHANGELOG=[
  ]},
 ];
 function openChangelog(){
- curNav="changelog";renderNav();
- $("#main").innerHTML=`<div class="panel"><h3 style="font-size:22px">📜 更新日志</h3><p class="note">琼窗电台每个版本的更新内容，最新在最上面。</p></div>`+
+ curNav="changelog";renderNav();trackVisit('changelog');
+ $("#main").innerHTML=`<div class="panel"><h3 style="font-size:22px">📜 ${L('更新日志','Changelog')}</h3><p class="note">${L('琼窗电台每个版本的更新内容，最新在最上面。','What changed in each version, newest first.')}</p></div>`+
  CHANGELOG.map(c=>`<div class="panel"><h3>${c.v} <small style="color:var(--mut);font-weight:400">${c.date} · ${c.title}</small></h3><ul style="margin:8px 0 0 18px;line-height:1.9">`+
-  c.items.map(i=>`<li>${i}</li>`).join("")+`</ul></div>`).join("");
+  ((LANG==='en'&&c.itemsEn)?c.itemsEn:c.items).map(i=>`<li>${i}</li>`).join("")+`</ul></div>`).join("");
+ window.scrollTo(0,0);
+}
+const FAQ=[
+ ["连接不上 / 串口选哪个？","用电脑版 Chrome 或 Edge 打开本站（手机浏览器不支持 Web Serial）。写频线插到底，机器正常开机，点右上角「连接机器」，在浏览器弹窗里选写频线对应的 COM 口（不确定就拔插一次，看哪个口出现/消失）。还连不上：换 USB 口、换线、确认机器不是刷机模式（手电筒常亮是刷机模式，正常连接要正常开机）。",
+  "Can't connect / which serial port?","Use desktop Chrome or Edge (mobile browsers don't support Web Serial). Plug the programming cable in fully, power the radio on normally, tap Connect (top right) and pick the cable's COM port in the browser dialog (unplug/replug to see which port appears). Still stuck: try another USB port or cable, and make sure the radio is not in flash mode (steady flashlight = flash mode; normal connection needs normal power-on)."],
+ ["刷一半断了（拔线/断电）怎么救？","别慌，Bootloader 一般没坏就能救：关机（线插好），按住 PTT 开机重新进刷机模式，在「固件升级」里选同一个固件重新刷一遍即可。刷机期间不要拔线、不要断电，笔记本先插电源。",
+  "Flash interrupted (cable pulled / power lost) — how to recover?","Don't panic: as long as the bootloader is intact it can be recovered. Power off (cable plugged in), hold PTT while powering on to re-enter flash mode, and flash the same firmware again in Firmware Upgrade. Don't unplug or lose power during flashing; plug laptops into mains first."],
+ ["校准数据丢了怎么办？","没备份就无法恢复。校准区（0x1E00–0x1FFF）是每台机器出厂单独测的，丢了会出现发射功率不准、频率偏移等问题，别人机器的校准也不能直接套。所以刷机前务必先备份，校准单独备一份最稳妥。",
+  "Calibration data lost — what now?","Without a backup it cannot be recovered. The calibration region (0x1E00–0x1FFF) is measured per-radio at the factory; losing it causes wrong TX power and frequency offset, and another radio's calibration doesn't fit yours. Always back up before flashing — a separate calibration backup is safest."],
+ ["手机能刷吗？","不能。网页刷机靠 Web Serial，只有电脑版 Chrome/Edge 支持，手机浏览器没有这个能力。用电脑 + 写频线刷。",
+  "Can I flash with my phone?","No. Web flashing uses Web Serial, which only desktop Chrome/Edge support. Use a computer with a programming cable."],
+ ["固件选哪个版本？","先对硬件版本：泉盛 K 系列老版是 DP32G030 主控，新版 V3/K1 是 PY32F071，固件互不通用，刷错变砖。LOSEHU 后缀：无后缀=未扩容，K=2Mbit 扩容，H=4Mbit（512KB）扩容，HS=4Mbit+SI4732 改装。每个机型页都标了对应固件，照机型页选。",
+  "Which firmware version should I pick?","Match the hardware first: older Quansheng K-series use DP32G030, newer V3/K1 use PY32F071 — firmware is not interchangeable and the wrong one bricks the radio. LOSEHU suffixes: none = stock EEPROM, K = 2Mbit expanded, H = 4Mbit (512KB) expanded, HS = 4Mbit + SI4732 mod. Each model page lists the matching firmware."],
+ ["备份文件怎么恢复？","进「备份 / 还原」模块，下方还原区选对类型（全局/配置/校准，文件大小必须对应：8192/7680/512 字节），选备份 .bin 文件点开始恢复，写完机器自动重启。一键全量备份的 zip 解压后，里面三个 .bin 分别对应三种类型。",
+  "How do I restore a backup file?","Open Backup / Restore, pick the matching type in the restore section (full/config/calibration — file sizes must match: 8192/7680/512 bytes), choose the backup .bin and start; the radio reboots when done. In the one-click full-backup zip, the three .bin files correspond to the three types."],
+];
+function openFaq(){
+ curNav="faq";renderNav();trackVisit('faq');
+ $("#main").innerHTML=`<div class="panel"><h3 style="font-size:22px">❓ ${L('常见问题 FAQ','FAQ')}</h3><p class="note">${L('刷机前先看一遍，能避开大多数坑。','Read before flashing — avoids most pitfalls.')}</p></div>`+
+ FAQ.map(f=>`<div class="panel"><h3>${LANG==='en'?f[2]:f[0]}</h3><p style="line-height:1.9">${LANG==='en'?f[3]:f[1]}</p></div>`).join("");
  window.scrollTo(0,0);
 }
 function goHome(){
- curNav="home";renderNav();
- $("#main").innerHTML=`<div class="hero"><h1>📻 琼窗<span>电台</span></h1>
- <p>左边选品牌型号或功能模块，右边直接操作。泉盛 K 系列支持网页刷机、开机图、信道写入；其他品牌提供固件与软件下载。</p></div>
- <div class="panel warn"><h3>⚠️ 刷机前必读</h3>
- <p>刷机有变砖风险，务必<b>先备份配置与校准数据</b>再刷；固件必须和机器的<b>硬件版本</b>对上（泉盛 K 系列分 DP32G030 老版和 PY32F071 新版，刷错直接变砖）。网页刷机需要<b>电脑版 Chrome / Edge</b> + 写频线，手机浏览器刷不了。刷机期间不要拔线、不要断电。</p></div>
+ curNav="home";renderNav();trackVisit('home');
+ $("#main").innerHTML=`<div class="hero"><h1>📻 ${LANG==='en'?'Qiongchuang <span>Radio</span>':'琼窗<span>电台</span>'}</h1>
+ <p>${L('左边选品牌型号或功能模块，右边直接操作。泉盛 K 系列支持网页刷机、开机图、信道写入；其他品牌提供固件与软件下载。','Pick a brand/model or a tool on the left and operate on the right. Quansheng K-series supports web flashing, boot images and channel writing; other brands get firmware & software downloads.')}</p></div>
+ <div class="panel warn"><h3>⚠️ ${L('刷机前必读','Read before flashing')}</h3>
+ <p>${L('刷机有变砖风险，务必<b>先备份配置与校准数据</b>再刷；固件必须和机器的<b>硬件版本</b>对上（泉盛 K 系列分 DP32G030 老版和 PY32F071 新版，刷错直接变砖）。网页刷机需要<b>电脑版 Chrome / Edge</b> + 写频线，手机浏览器刷不了。刷机期间不要拔线、不要断电。','Flashing can brick your radio — <b>back up config & calibration first</b>. Firmware must match your <b>hardware version</b> (Quansheng K-series: DP32G030 older vs PY32F071 newer; wrong firmware = brick). Web flashing needs <b>desktop Chrome / Edge</b> + programming cable; phones cannot flash. Do not unplug or lose power while flashing.')}</p></div>
  <div id="list"></div>
- <div class="brand"><h2>🧩 功能模块<small>泉盛 K5/K6</small></h2><div id="modules"></div></div>
+ <div class="brand"><h2>🧩 ${L('功能模块','Tools')}<small>Quansheng K5/K6</small></h2><div id="modules"></div></div>
 `;
  renderList();$("#modules").innerHTML=modulesHtml();window.scrollTo(0,0);
 }
 function openModule(i){
- const x=MODULES[i];curNav="mod"+i;renderNav();
- $("#main").innerHTML=`<div class="panel warn"><h3>⚠️ 操作前先备份</h3><p>刷固件、写字库、改设置前，先在「备份 / 还原」模块里<b>备份配置与校准数据</b>；操作期间不要拔线、不要断电。</p></div>
- <div class="panel"><h3 style="font-size:22px">${x[0]} ${x[1]}</h3><p class="note">${x[2]}</p>
+ const x=MODULES[i];curNav="mod"+i;renderNav();trackVisit('mod-'+i);
+ $("#main").innerHTML=`<div class="panel warn"><h3>⚠️ ${L('操作前先备份','Back up first')}</h3><p>${L('刷固件、写字库、改设置前，先在「备份 / 还原」模块里<b>备份配置与校准数据</b>；操作期间不要拔线、不要断电。','Before flashing, writing fonts or changing settings, <b>back up config & calibration</b> in Backup / Restore. Do not unplug or lose power during operations.')}</p></div>
+ <div class="panel"><h3 style="font-size:22px">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</h3><p class="note">${LANG==='en'?MODULES_EN[i][1]:x[2]}</p>
  </div>`+(i===0?toolHtml('connect'):i===1?toolHtml('flash'):i===2?toolHtml('backup')+toolHtml('restore'):i===8?bootHtml():
  i===3?chHtml():i===4?fmHtml():i===5?mdcHtml():i===6?dtmfHtml():i===7?setHtml():i===9?fontHtml():i===10?satHtml():i===11?compileHtml():blHtml());
  window.scrollTo(0,0);if(i===8)bootInit();
 }
 function findModel(id){for(const b of DATA)for(const m of b.models)if(m.id===id)return{brand:b.brand,m}}
 function openModel(id){
- const {brand,m}=findModel(id);curNav=id;renderNav();
+ const {brand,m}=findModel(id);curNav=id;renderNav();trackVisit(id);
  const flashUrl=m.flashUrl||(m.web===1?FLASH1:m.web===2?FLASH2:null);
  const flashName=m.flashName||("uvtools"+(m.web===2?"2":""));
  let h=`
  <div class="panel"><h3 style="font-size:22px">${brand} ${m.name}</h3><p class="note">${m.desc}</p></div>
- <div class="panel warn"><h3>⚠️ 刷机前先备份</h3><p>动手前先<b>备份配置与校准数据</b>并存好（建议用机器 SN 号命名），刷机期间不要拔线、不要断电；网页刷机用<b>电脑 Chrome / Edge</b>，手机刷不了。</p></div>
- <div class="panel warn"><h3>🔎 先确认硬件版本</h3><p>${m.hw}</p></div>
- <div class="panel"><h3><span class="n">1</span> 固件下载</h3>`+
+ <div class="panel warn"><h3>⚠️ ${L('刷机前先备份','Back up before flashing')}</h3><p>${L('动手前先<b>备份配置与校准数据</b>并存好（建议用机器 SN 号命名），刷机期间不要拔线、不要断电；网页刷机用<b>电脑 Chrome / Edge</b>，手机刷不了。','<b>Back up config & calibration</b> first and keep the files safe (name them with the radio SN). Do not unplug or lose power while flashing; use <b>desktop Chrome / Edge</b> — phones cannot flash.')}</p></div>
+ <div class="panel warn"><h3>🔎 ${L('先确认硬件版本','Check your hardware version')}</h3><p>${m.hw}</p>${LANG==='en'?'<p class="note">Model notes and tutorials are currently in Chinese.</p>':''}</div>
+ <div class="panel"><h3><span class="n">1</span> ${L('固件下载','Firmware downloads')}</h3><p class="note">${L('下方为本站当前收录版本（如 LOSEHU 0.13.3、F4HWN v7.0.0、Olafi v1.2.2，以链接标题为准）。固件由社区维护，出新版后本站会更新直链，更新记录见更新日志。','Versions listed below are what this site currently links (e.g. LOSEHU 0.13.3, F4HWN v7.0.0, Olafi v1.2.2 — see link titles). Firmware is community-maintained; when new versions release, this site updates the direct links and notes it in the changelog.')}</p>`+
  m.fw.map(f=>`<div class="fw"><div><div class="t">${f[0]}</div><div class="d">${f[1]}</div></div>
-   <a class="btn ghost" href="${f[2]}" target="_blank" rel="noopener">去下载</a></div>`).join("")+`</div>`;
+   <a class="btn ghost" href="${f[2]}" target="_blank" rel="noopener">${L('去下载','Download')}</a></div>`).join("")+`</div>`;
  if(m.web){
-  h+=`<div class="panel"><h3><span class="n">2</span> 网页刷机（电脑 Chrome / Edge）</h3>
+  h+=`<div class="panel"><h3><span class="n">2</span> ${L('网页刷机（电脑 Chrome / Edge）','Web flashing (desktop Chrome / Edge)')}</h3>
   <ol class="steps">
    <li><b>先备份</b>：机器<b>正常开机</b>，插上写频线（插到底），用下方本站「备份配置+校准」工具连接备份（校准区在 0x1E00–0x1FFF，已包含在内），文件存好（建议用机器 SN 号命名）。</li>
    <li>下载好上面选定的固件 .bin 文件。</li>
@@ -425,20 +494,20 @@ function openModel(id){
   </div>`+(m.web===1?toolHtml('backup')+toolHtml('flash'):
   toolHtml('backup')+toolHtml('restore')+toolHtml('flash2'));
  }else{
-  h+=`<div class="panel"><h3><span class="n">2</span> 刷机方式</h3>
+  h+=`<div class="panel"><h3><span class="n">2</span> ${L('刷机方式','How to flash')}</h3>
   <p>${m.steps||"这个机型没有社区网页刷机工具，需要下载官方/开源固件包，在电脑上用对应软件刷。先备份原厂数据，核对准确型号与硬件版本，再按软件提示刷入。"}</p></div>`;
  }
- h+=`<div class="panel"><h3><span class="n">3</span> 开机图 / 中文字体</h3>`+
+ h+=`<div class="panel"><h3><span class="n">3</span> ${L('开机图 / 中文字体','Boot image / Chinese font')}</h3>`+
  (m.boot?`<div class="fw"><div><div class="t">${m.boot[0]}</div><div class="d">${m.boot[1]}</div></div>
-   <a class="btn ghost" href="${m.boot[2]}" target="_blank" rel="noopener">打开</a></div>`
+   <a class="btn ghost" href="${m.boot[2]}" target="_blank" rel="noopener">${L('打开','Open')}</a></div>`
   :`<p class="note">该机型暂无开机图自定义工具；泉盛 K 系列支持开机图与中文字体刷写。</p>`)+`</div>
- <div class="panel"><h3><span class="n">4</span> 信道写入（写频）</h3>
+ <div class="panel"><h3><span class="n">4</span> ${L('信道写入（写频）','Channel programming')}</h3>
  <div class="fw"><div><div class="t">UV Studio 网页写频</div><div class="d">泉盛 K 系列网页版写频/备份工具</div></div>
   <a class="btn ghost" href="${STUDIO}" target="_blank" rel="noopener">打开</a></div>
  <div class="fw"><div><div class="t">CHIRP 写频软件</div><div class="d">免费开源，支持宝锋/泉盛等绝大多数机型（注意选对应固件的驱动）</div></div>
   <a class="btn ghost" href="${CHIRP}" target="_blank" rel="noopener">下载</a></div>
  <p class="note" style="margin-top:8px">写频前先读出机器现有信道存档备份，再写入新信道。</p></div>`;
- if(m.web===1)h+=`<div class="panel"><h3><span class="n">5</span> 全部功能模块</h3>${modulesHtml()}</div>`;
+ if(m.web===1)h+=`<div class="panel"><h3><span class="n">5</span> ${L('全部功能模块','All tools')}</h3>${modulesHtml()}</div>`;
  $("#main").innerHTML=h;
  window.scrollTo(0,0);
 }
@@ -483,15 +552,15 @@ async function qsSend(data){const w=qsPort.writable.getWriter();await w.write(qs
 async function qsClose(){/* 保持连接，跨模块复用；点「断开连接」才真正关闭 */}
 async function globalConnect(){
  if(qsPort){await qsDisconnect();return}
- const st=document.getElementById('connStat');st.textContent='连接中…';
+ const st=document.getElementById('connStat');st.textContent=L('连接中…','Connecting…');
  const log=m=>{st.textContent=m};
  try{await qsConnect(()=>{});const v=await qsHello(()=>{});
-  st.textContent='✅ 已连接 '+v;st.style.color='var(--ok)';document.getElementById('connBtn').textContent='⏏️ 断开连接';
+  st.textContent=L('✅ 已连接 ','✅ Connected ')+v;st.style.color='var(--ok)';document.getElementById('connBtn').textContent=L('⏏️ 断开连接','⏏️ Disconnect');
   fetch('/api/log',{method:'POST',body:'[global-connect] 已连接 '+v});
- }catch(e){st.textContent='❌ 无响应，检查开机/写频线';st.style.color='#ff7b7b';
+ }catch(e){st.textContent=L('❌ 无响应，检查开机/写频线','❌ No response — check power/cable');st.style.color='#ff7b7b';
   fetch('/api/log',{method:'POST',body:'[global-connect] 失败 '+e});}
 }
-async function qsDisconnect(){try{await qsReader.cancel()}catch(e){}try{await qsPort.close()}catch(e){}qsPort=null;const st=document.getElementById('connStat');if(st){st.textContent='未连接';st.style.color='var(--mut)'}const b=document.getElementById('connBtn');if(b)b.textContent='🔌 连接机器';alert('已断开连接')}
+async function qsDisconnect(){try{await qsReader.cancel()}catch(e){}try{await qsPort.close()}catch(e){}qsPort=null;const st=document.getElementById('connStat');if(st){st.textContent=L('未连接','Not connected');st.style.color='var(--mut)'}const b=document.getElementById('connBtn');if(b)b.textContent=L('🔌 连接机器','🔌 Connect radio');alert(L('已断开连接','Disconnected'))}
 async function qsHello(log){
  await qsSend(new Uint8Array([0x14,0x05,0x04,0x00,0xff,0xff,0xff,0xff]));
  const r=await qsWait(0x15);
@@ -573,14 +642,15 @@ async function qsFlash2(img,log,prog){
  log('✅ 刷写完成，机器将自动重启（首次开机写资源包时别拔线）');
 }
 function toolHtml(mode){
- return `<div class="panel"><h3>🛠️ 本站工具</h3>
- <p class="note">${mode==='flash'?'顺序：先正常开机插线备份 → 关机（线别拔）→ 按住 PTT 开机进刷机模式（手电筒常亮）→ 选固件 .bin 点开始。':mode==='flash2'?'K1/V3 专用：先正常开机备份 → 关机（线别拔）→ 按住 PTT 开机进 DFU 模式（屏幕不亮属正常）→ 选固件 .bin 点开始。刷完别急着拔线，部分固件首次开机要写资源包。':'机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。'}</p>
+ return `<div class="panel"><h3>🛠️ ${L('本站工具','Built-in tool')}</h3>
+ <p class="note">${mode==='flash'?L('顺序：先正常开机插线备份 → 关机（线别拔）→ 按住 PTT 开机进刷机模式（手电筒常亮）→ 选固件 .bin 点开始。','Order: back up first with radio on → power off (keep cable in) → hold PTT + power on for flash mode (steady flashlight) → pick firmware .bin and start.'):mode==='flash2'?L('K1/V3 专用：先正常开机备份 → 关机（线别拔）→ 按住 PTT 开机进 DFU 模式（屏幕不亮属正常）→ 选固件 .bin 点开始。刷完别急着拔线，部分固件首次开机要写资源包。','K1/V3 only: back up first → power off (keep cable in) → hold PTT + power on for DFU (blank screen is normal) → pick firmware .bin and start. After flashing keep the cable in; some firmware writes a resource pack on first boot.'):L('机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。','Radio on, cable plugged in fully; after clicking, pick the serial port in the browser dialog.')}</p>
  ${mode==='flash'||mode==='flash2'?'<p style="margin:10px 0"><input type="file" id="fwFile" accept=".bin"></p>':''}
- ${mode==='backup'||mode==='restore'?`<p style="margin:10px 0"><label><input type="radio" name="scope-${mode}" value="all" checked> ${mode==='backup'?'备份':'恢复'}全局（配置+校准 8KB）</label><br>
-<label><input type="radio" name="scope-${mode}" value="config"> ${mode==='backup'?'备份':'恢复'}配置（信道+设置，不含校准）</label><br>
-<label><input type="radio" name="scope-${mode}" value="calib"> ${mode==='backup'?'备份':'恢复'}校准（只校准区，刷完固件常用）</label></p>`:''}
+ ${mode==='backup'||mode==='restore'?`<p style="margin:10px 0"><label><input type="radio" name="scope-${mode}" value="all" checked> ${mode==='backup'?L('备份全局（配置+校准 8KB）','Back up full (config+calibration 8KB)'):L('恢复全局（配置+校准 8KB）','Restore full (config+calibration 8KB)')}</label><br>
+<label><input type="radio" name="scope-${mode}" value="config"> ${mode==='backup'?L('备份配置（信道+设置，不含校准）','Back up config (channels+settings, no calibration)'):L('恢复配置（信道+设置，不含校准）','Restore config (channels+settings, no calibration)')}</label><br>
+<label><input type="radio" name="scope-${mode}" value="calib"> ${mode==='backup'?L('备份校准（只校准区，刷完固件常用）','Back up calibration only (common after flashing)'):L('恢复校准（只校准区，刷完固件常用）','Restore calibration only (common after flashing)')}</label></p>`:''}
  ${mode==='restore'?'<p style="margin:10px 0"><input type="file" id="bkFile" accept=".bin"></p>':''}
- <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?'🔌 连接机器':mode==='backup'?'💾 开始备份':mode==='restore'?'♻️ 开始恢复':'⬆️ 开始刷机'}</button></p>
+ <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?L('🔌 连接机器','🔌 Connect radio'):mode==='backup'?L('💾 开始备份','💾 Start backup'):mode==='restore'?L('♻️ 开始恢复','♻️ Start restore'):L('⬆️ 开始刷机','⬆️ Start flashing')}</button>${mode==='backup'?` <button class="btn" onclick="runFullBackup()">${L('📦 一键全量备份（zip）','📦 One-click full backup (zip)')}</button>`:''}</p>
+ ${mode==='backup'?`<p class="note">${L('一键全量备份一次读完 8KB，打包全局+配置+校准三个 .bin 成 zip 下载；上方分档备份可单独备校准等，保留不变。','One-click reads the whole 8KB and downloads a zip with full+config+calibration .bin files; the per-tier options above remain for backing up calibration alone.')}</p>`:''}
  <div style="background:var(--card2);border-radius:8px;height:10px;overflow:hidden"><div id="toolProg-${mode}" style="height:100%;width:0;background:var(--acc);transition:.2s"></div></div>
  <pre id="toolLog-${mode}" style="white-space:pre-wrap;color:var(--mut);font-size:13px;margin-top:10px;min-height:40px"></pre></div>`;
 }
@@ -650,6 +720,35 @@ async function runTool(mode){
   }
  }catch(e){log('❌ '+e)}
  finally{await qsClose();shipLog('toolLog-'+mode)}
+}
+async function runFullBackup(){
+ const logEl=document.getElementById('toolLog-backup'),progEl=document.getElementById('toolProg-backup');
+ const log=m=>{logEl.textContent+=m+'\n'};
+ const prog=p=>{progEl.style.width=p+'%'};
+ logEl.textContent='';prog(0);
+ try{
+  await qsConnect(log);
+  const v=await qsHello(log);
+  const buf=new Uint8Array(0x2000);
+  for(let i=0;i<0x2000;i+=0x80){buf.set(await qsEeRead(i,0x80),i);prog(Math.round(i/0x2000*100))}
+  prog(100);
+  const date=new Date().toISOString().slice(0,10);
+  const readme='琼窗电台 qcmh.us.ci 一键全量备份 / One-click full backup\n'
+   +'日期 Date: '+date+'\n固件 Firmware: '+v+'\n\n'
+   +'full-8kb.bin      全局（配置+校准）8192 字节 / Full (config+calibration) 8192 bytes\n'
+   +'config.bin        配置（信道+设置）7680 字节 / Config (channels+settings) 7680 bytes\n'
+   +'calibration.bin   校准区 512 字节 / Calibration 512 bytes\n\n'
+   +'恢复：本站「备份 / 还原」模块选对应类型，选对应 .bin 文件。校准丢了没备份无法恢复，存好此包。\n'
+   +'Restore: use Backup / Restore on the site, pick the matching type and .bin file. Keep this zip safe.\n';
+  const zip=zipStore([
+   {name:'full-8kb.bin',data:buf},
+   {name:'config.bin',data:buf.slice(0,0x1e00)},
+   {name:'calibration.bin',data:buf.slice(0x1e00,0x2000)},
+   {name:'README.txt',data:new TextEncoder().encode(readme)}]);
+  dlFile('qcmh-full-backup-'+date+'.zip',zip,'application/zip');
+  log(L('✅ 一键全量备份完成，zip 已下载（全局+配置+校准），存好它','✅ Full backup done — zip downloaded (full+config+calibration). Keep it safe.'));
+ }catch(e){log('❌ '+e)}
+ finally{await qsClose();shipLog('toolLog-backup')}
 }
 // ===== 开机图片（LOSEHU 扩容版 EEPROM 0x2080, 128x64 单色）=====
 async function qsEeReadExt(addr,size){
@@ -1270,12 +1369,13 @@ async function satWrite(){const{log,prog}=modLog('sat');if(!satItems.length){log
  }catch(e){log('❌ '+e)}finally{await qsClose();}}
 
 // --- 固件选择（原自定义编译）---
-function compileHtml(){let h=`<div class="panel"><h3>🧪 固件选择</h3>
- <p class="note">本站不能在线编译固件（编译需要服务器算力），这里按机型整理好现成固件的直达下载，点下载后到「固件升级」模块刷入。LOSEHU 各后缀区别：无后缀=未扩容，K=2Mbit 扩容，H=4Mbit 扩容，HS=4Mbit+SI4732 收音机改装，E/EK=英文版。</p>`;
+function compileHtml(){let h=`<div class="panel"><h3>🧪 ${L('固件选择','Firmware downloads')}</h3>
+ <p class="note">${L('本站不能在线编译固件（编译需要服务器算力），这里按机型整理好现成固件的直达下载，点下载后到「固件升级」模块刷入。LOSEHU 各后缀区别：无后缀=未扩容，K=2Mbit 扩容，H=4Mbit 扩容，HS=4Mbit+SI4732 收音机改装，E/EK=英文版。','This site does not compile firmware online; below are curated direct downloads by model — download, then flash in Firmware Upgrade. LOSEHU suffixes: none=stock, K=2Mbit expanded, H=4Mbit expanded, HS=4Mbit+SI4732 mod, E/EK=English.')}</p>
+ <p class="note">${L('下方为本站当前收录版本（如 LOSEHU 0.13.3、F4HWN v4.3/v7.0.0、八荒 v0.5.0、Olafi v1.2.2，以链接标题为准）。固件由社区维护，出新版后本站会更新直链，更新记录见更新日志。','Versions below are what this site currently links (e.g. LOSEHU 0.13.3, F4HWN v4.3/v7.0.0, Bahuang v0.5.0, Olafi v1.2.2 — see link titles). Firmware is community-maintained; new releases get updated links here, noted in the changelog.')}</p>`;
  for(const b of DATA)for(const m of b.models){if(!m.fw||!m.fw.length)continue;
-  h+=`<h4 style="margin:14px 0 6px">${b.brand} ${m.name}</h4>`+m.fw.map(f=>
+  h+=`<h4 style="margin:14px 0 6px">${LANG==='en'?b.en:b.brand} ${m.name}</h4>`+m.fw.map(f=>
    `<div class="fw"><div><div class="t">${f[0]}</div><div class="d">${f[1]}</div></div>
-    <a class="btn ghost" href="${f[2]}" download>下载</a></div>`).join('')}
+    <a class="btn ghost" href="${f[2]}" download>${L('下载','Download')}</a></div>`).join('')}
  return h+`</div>`}
 
 // --- Bootloader（只读）---
@@ -1287,6 +1387,7 @@ async function blRead(){const{log}=modLog('bl');
   log('固件版本：'+v);log('编译功能位图（0x1FF0）：0x'+(b[0]|b[1]<<8).toString(16));
   log('✅ 只读查看完成，未写入任何数据');
  }catch(e){log('❌ '+e)}finally{await qsClose();}}
+applyLang();
 </script>
 </body>
 </html>
