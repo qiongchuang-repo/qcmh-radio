@@ -23,3 +23,7 @@ cp index.html /var/www/html/index.html
 ```
 
 由 Muse 托管维护，每次更新同步推送到本仓库。
+
+## 更新日志
+
+每个版本的更新内容见 [CHANGELOG.md](CHANGELOG.md)（网站内侧边栏「更新日志」同步展示）。
