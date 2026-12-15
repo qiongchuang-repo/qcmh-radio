@@ -384,7 +384,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.1</span></div>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.2</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 function renderList(){
@@ -402,6 +402,11 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.2",date:"2026-12-16",title:"反馈入口",items:[
+  "侧边栏「关于」区新增反馈入口：抖音、Telegram @qiongCz，刷机遇到问题或机型不支持可以直接联系站长",
+ ],itemsEn:[
+  "Feedback links added in the sidebar About section: Douyin and Telegram @qiongCz",
+ ]},
  {v:"v1.1",date:"2026-12-15",title:"全量备份 · 英文版 · FAQ",items:[
   "备份模块新增「一键全量备份」：一次读完全局 8KB，打包 zip 下载（内含全局/配置/校准三个 .bin 和说明），原来的分档单独备份保留不变",
   "新增中英文切换（右上角按钮，记住选择）：导航、模块、按钮、首页与警告双语，FAQ 双语；机型教程长文暂为中文",
