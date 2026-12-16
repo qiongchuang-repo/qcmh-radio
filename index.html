@@ -451,7 +451,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.7</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.8</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 
@@ -471,6 +471,11 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.8",date:"2026-12-17",title:"字库一键写入",items:[
+  "中文字库+拼音检索一键写入：网站自动取文件并写入，不用先下载到电脑再选文件（手动方式保留为备用）",
+ ],itemsEn:[
+  "One-click Chinese font + pinyin write, no manual download needed",
+ ]},
  {v:"v1.7",date:"2026-12-17",title:"全站文案与入口清理",items:[
   "机型页字库/开机图/信道入口全部指向本站模块，不再跳外部站（备用链接保留并标注）",
   "K1/V3 说明改为本站 DFU 入口；信道导出说明修正为真 Excel；模块简介与现状对齐",
@@ -1581,7 +1586,9 @@ function setImport(){const{log}=modLog('set');pickImport('setImpFile',text=>{
  log('✅ 已导入设置到表单，检查后点「写入设置」')})}
 
 // --- 中文字库/检索 ---
-function fontHtml(){return modPanel('font',`<p class="note">LOSEHU 扩容版（K 后缀 2Mbit / H 后缀 4Mbit）刷完固件后写入，只需一次。先下载两个文件，再分别选文件写入：字库写到 0x2480，拼音检索写到 0x20000。写入约几分钟，期间不要拔线。</p>
+function fontHtml(){return modPanel('font',`<p class="note">LOSEHU 扩容版（K 后缀 2Mbit / H 后缀 4Mbit）刷完固件后写入，只需一次。点下方一键写入，网站自动取字库+拼音检索并写入，不用下载到电脑。写入约几分钟，期间不要拔线。</p>
+ ${row(`<button class="btn" onclick="fontAuto()">⚡ 一键写入字库+拼音检索</button>`)}
+ <p class="note">手动方式（备用）：下载两个文件后分别选文件写入。</p>
  <div class="fw"><div><div class="t">字库 new_font_k.bin（简体，K/H 通用新版）</div><div class="d">114048 字节 · 来源 silenty4ng/k5web 开源仓库</div></div>
  <a class="btn ghost" href="https://raw.githubusercontent.com/silenty4ng/k5web/master/public/new_font_k.bin" download>下载</a></div>
  <div class="fw"><div><div class="t">拼音检索 pinyin_plus.bin</div><div class="d">41760 字节 · 中文信道名拼音输入/检索</div></div>
@@ -1589,6 +1596,21 @@ function fontHtml(){return modPanel('font',`<p class="note">LOSEHU 扩容版（K
  ${row(`<span>① 字库文件</span><input type="file" id="fontFile" accept=".bin"><button class="btn" onclick="fontWrite(0x2480,'fontFile')">写入字库</button>`)}
  ${row(`<span>② 检索文件</span><input type="file" id="pyFile" accept=".bin"><button class="btn" onclick="fontWrite(0x20000,'pyFile')">写入检索</button>`)}`)}
 let fontBusy=false;
+async function fontAuto(){if(fontBusy)return;fontBusy=true;const{log,prog}=modLog('font');
+ try{
+  if(!confirm('一键写入中文字库+拼音检索？机器必须是 LOSEHU 扩容版（K/H 后缀）固件，写入约几分钟，不要拔线。'))return;
+  log('正在从服务器取字库文件…');
+  const font=new Uint8Array(await(await fetch('/api/font?f=new_font_k.bin')).arrayBuffer());
+  const py=new Uint8Array(await(await fetch('/api/font?f=pinyin_plus.bin')).arrayBuffer());
+  if(font.length!==114048||py.length!==41760)throw '文件大小不对（字库 '+font.length+'，拼音 '+py.length+'），已中止，未写入';
+  log('✅ 字库 '+font.length+' 字节、拼音 '+py.length+' 字节已就绪，开始写入');
+  await qsConnect(log);await qsHello(log);
+  const total=font.length+py.length;let done=0;
+  for(const[addr,data,name]of[[0x2480,font,'字库'],[0x20000,py,'拼音检索']]){
+   for(let i=0;i<data.length;i+=64){await qsEeWriteExt(addr+i,data.subarray(i,i+64));done+=Math.min(64,data.length-i);
+    if(i%6400===0){const pc=Math.round(done/total*100);prog(pc);log(name+'写入中，总进度 '+pc+'%（别拔线）')}}}
+  prog(100);log('✅ 字库+拼音检索全部写入完成，重启机器后中文显示/检索生效');
+ }catch(e){log('❌ '+e)}finally{fontBusy=false;await qsClose();}}
 async function fontWrite(addr,inputId){if(fontBusy)return;fontBusy=true;try{await fontWriteInner(addr,inputId)}finally{fontBusy=false}}
 async function fontWriteInner(addr,inputId){const{log,prog}=modLog('font');
  const f=document.getElementById(inputId).files[0];if(!f){log('❌ 先选择文件');return}
