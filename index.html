@@ -455,7 +455,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.6</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.6.1</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 
@@ -475,6 +475,11 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.6.1",date:"2026-12-17",title:"星历全部卫星可选",items:[
+  "拉取后可从全部 100+ 颗卫星里搜索勾选（常用星频率预填，其他星自己填频率），写入上限 45 颗自动截断并提示",
+ ],itemsEn:[
+  "Pick any of 100+ fetched satellites by search; 45-sat write limit enforced",
+ ]},
  {v:"v1.6",date:"2026-12-17",title:"卫星星历一键拉取",items:[
   "星历模块新增一键拉取最新 TLE（Celestrak 数据，服务器缓存 6 小时），常用卫星勾选即填、上下行频率与亚音自动预填",
   "手动粘贴 TLE 保留",
@@ -1604,14 +1609,24 @@ async function satFetch(){const{log}=modLog('sat');log('正在拉取最新星历
   let html='',found=0;
   SAT_PRESETS.forEach((pr,k)=>{const t=byId[pr[1]];if(!t)return;found++;
    html+=row(`<label style="display:flex;gap:6px;align-items:center;min-width:210px"><input type="checkbox" id="satP${k}" checked> <b>${pr[0]}</b></label><span>上行 ${pr[2]}</span><span>下行 ${pr[3]}</span><span>亚音 ${pr[4]||'无'}</span>`)});
+  const all=Object.entries(byId).sort((a,b)=>a[1][0].localeCompare(b[1][0]));
+  html+=`<div style="margin-top:12px"><b>全部卫星（${all.length} 颗）</b> <span class="note">搜名字勾选，频率自己填；写入上限 45 颗</span></div>
+   <input id="satSearch" placeholder="🔍 搜卫星名，如 AO / CAS / ISS" style="width:100%;padding:8px;margin:6px 0;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit" oninput="satFilter()">
+   <div id="satAll" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">`+
+   all.map(([id,t])=>`<label class="satRow" data-name="${t[0].toLowerCase()}" style="display:flex;gap:6px;align-items:center;padding:3px 2px"><input type="checkbox" class="satAllCk" value="${id}"> ${t[0]} <span class="note">#${id}</span></label>`).join('')+`</div>`;
   document.getElementById('satPick').innerHTML=html+
    row(`<button class="btn" onclick="satApply()">✔ 填入所选卫星</button>`);
-  window._satTle=byId;log('✅ 拉取成功，常用卫星 '+found+' 颗已就绪（频率为常用参考值，以卫星官网为准），勾选后点填入');
+  window._satTle=byId;log('✅ 拉取成功：常用卫星 '+found+' 颗（频率已预填），全部 '+all.length+' 颗在下方列表可搜可选，写入上限 45 颗');
  }catch(e){log('❌ 拉取失败：'+e+'（可手动粘贴 TLE）')}}
-function satApply(){const{log}=modLog('sat');const byId=window._satTle||{};let out=[];
+function satFilter(){const q=document.getElementById('satSearch').value.toLowerCase();
+ document.querySelectorAll('.satRow').forEach(r=>r.style.display=r.dataset.name.includes(q)?'flex':'none')}
+function satApply(){const{log}=modLog('sat');const byId=window._satTle||{};let out=[];const seen=new Set();
  SAT_PRESETS.forEach((pr,k)=>{const c=document.getElementById('satP'+k);
-  if(c&&c.checked&&byId[pr[1]])out.push({pr,t:byId[pr[1]]})});
+  if(c&&c.checked&&byId[pr[1]]){out.push({pr,t:byId[pr[1]]});seen.add(pr[1])}});
+ document.querySelectorAll('.satAllCk:checked').forEach(c=>{const id=c.value;
+  if(!seen.has(id)&&byId[id]){out.push({pr:[byId[id][0],id,'','',''],t:byId[id]});seen.add(id)}});
  if(!out.length){log('❌ 没勾选卫星');return}
+ if(out.length>45){log('⚠️ 选了 '+out.length+' 颗，超过写入上限，只取前 45 颗');out=out.slice(0,45)}
  document.getElementById('satTle').value=out.map(o=>o.pr[0].split(' ')[0]+'\n'+o.t[1]+'\n'+o.t[2]).join('\n');
  satParse();
  out.forEach((o,i)=>{document.getElementById('satU'+i).value=o.pr[2];
