@@ -204,6 +204,18 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb{background:#b9c9e4}
 .model .ric{width:34px;height:44px;margin-bottom:9px;color:var(--acc2);opacity:.9}
 .model .tag.web::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
  background:var(--ok);margin-right:6px;box-shadow:0 0 7px var(--ok);vertical-align:1px}
+
+.hero-feats{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;position:relative;z-index:1}
+.hero-feats span{font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:999px;
+ border:1px solid var(--line2);background:rgba(62,198,245,.08);color:var(--txt)}
+.hero-feats b{color:var(--acc)}
+.mhead{display:flex;gap:20px;align-items:center}
+.mhead .mfig{flex:0 0 92px;height:118px;border:1px solid var(--line);border-radius:16px;
+ display:flex;align-items:center;justify-content:center;color:var(--acc2);
+ background:radial-gradient(120px 90px at 50% 0%,rgba(62,198,245,.18),transparent 70%),var(--card2)}
+.mhead .mfig svg{width:52px;height:68px}
+.mhead h3{margin-bottom:5px}
+@media(max-width:860px){.mhead .mfig{flex-basis:70px;height:96px}}
 </style>
 </head>
 <body>
@@ -434,7 +446,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.3.2</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.4</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 
@@ -454,6 +466,12 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.4",date:"2026-12-17",title:"首页与机型页美化",items:[
+  "首页新增功能亮点条：网页直接刷、选错固件拦截、三档备份、多品牌机型库",
+  "机型页头部升级：对讲机图框 + 大标题 + 网页刷/下载徽章，一眼看清这台机器能怎么玩",
+ ],itemsEn:[
+  "Home hero gains a feature strip; model pages get a framed radio figure, bigger title and capability badge",
+ ]},
  {v:"v1.3.2",date:"2026-12-17",title:"DM-32UV 中文站",items:[
   "DM-32UV 页面新增 BI1BIF 中文站与仓库链接：中文优化版固件、网页刷机、开机图/待机壁纸工具",
  ],itemsEn:[
@@ -551,7 +569,8 @@ function openFaq(){
 function goHome(){
  curNav="home";renderNav();trackVisit('home');
  $("#main").innerHTML=`<div class="hero"><h1>📻 ${LANG==='en'?'Qiongchuang <span>Radio</span>':'琼窗<span>电台</span>'}</h1>
- <p>${L('左边选品牌型号或功能模块，右边直接操作。泉盛 K 系列支持网页刷机、开机图、信道写入；其他品牌提供固件与软件下载。','Pick a brand/model or a tool on the left and operate on the right. Quansheng K-series supports web flashing, boot images and channel writing; other brands get firmware & software downloads.')}</p></div>
+ <p>${L('左边选品牌型号或功能模块，右边直接操作。泉盛 K 系列支持网页刷机、开机图、信道写入；其他品牌提供固件与软件下载。','Pick a brand/model or a tool on the left and operate on the right. Quansheng K-series supports web flashing, boot images and channel writing; other brands get firmware & software downloads.')}</p>
+ <div class="hero-feats"><span>🌐 <b>${L('网页直接刷','Web flashing')}</b> ${L('不用装软件','no installs')}</span><span>🛡️ <b>${L('选错固件拦截','Wrong-firmware guard')}</b></span><span>💾 <b>${L('三档备份','3-tier backup')}</b> ${L('校准不丢','calibration safe')}</span><span>📻 <b>${L('多品牌机型库','Multi-brand')}</b> ${L('教程分机型','per-model guides')}</span><span>🆓 <b>${L('免费','Free')}</b></span></div></div>
  <div class="panel warn"><h3>⚠️ ${L('刷机前必读','Read before flashing')}</h3>
  <p>${L('刷机有变砖风险，务必<b>先备份配置与校准数据</b>再刷；固件必须和机器的<b>硬件版本</b>对上（泉盛 K 系列分 DP32G030 老版和 PY32F071 新版，刷错直接变砖）。网页刷机需要<b>电脑版 Chrome / Edge</b> + 写频线，手机浏览器刷不了。刷机期间不要拔线、不要断电。','Flashing can brick your radio — <b>back up config & calibration first</b>. Firmware must match your <b>hardware version</b> (Quansheng K-series: DP32G030 older vs PY32F071 newer; wrong firmware = brick). Web flashing needs <b>desktop Chrome / Edge</b> + programming cable; phones cannot flash. Do not unplug or lose power while flashing.')}</p></div>
  <div id="list"></div>
@@ -591,7 +610,7 @@ function openModel(id){
  const flashUrl=m.flashUrl||(m.web===1?FLASH1:m.web===2?FLASH2:null);
  const flashName=m.flashName||("uvtools"+(m.web===2?"2":""));
  let h=`
- <div class="panel"><h3 style="font-size:22px">${brand} ${m.name}</h3><p class="note">${m.desc}</p></div>
+ <div class="panel mhead"><div class="mfig">${RADIO_SVG}</div><div><h3 style="font-size:24px">${brand} ${m.name}</h3><p class="note">${m.desc}</p><span class="tag ${m.web?'web':'dl'}">${m.web?L('🌐 网页直接刷','🌐 Web flashing'):L('⬇️ 固件/软件下载','⬇️ Firmware / software')}</span></div></div>
  <div class="panel warn"><h3>⚠️ ${L('刷机前先备份','Back up before flashing')}</h3><p>${L('动手前先<b>备份配置与校准数据</b>并存好（建议用机器 SN 号命名），刷机期间不要拔线、不要断电；网页刷机用<b>电脑 Chrome / Edge</b>，手机刷不了。','<b>Back up config & calibration</b> first and keep the files safe (name them with the radio SN). Do not unplug or lose power while flashing; use <b>desktop Chrome / Edge</b> — phones cannot flash.')}</p></div>
  <div class="panel warn"><h3>🔎 ${L('先确认硬件版本','Check your hardware version')}</h3><p>${m.hw}</p>${LANG==='en'?'<p class="note">Model notes and tutorials are currently in Chinese.</p>':''}</div>
  <div class="panel"><h3><span class="n">1</span> ${L('固件下载','Firmware downloads')}</h3><p class="note">${L('下方为本站当前收录版本（如 LOSEHU 0.13.3、F4HWN v7.0.0、Olafi v1.3.1，以链接标题为准）。固件由社区维护，出新版后本站会更新直链，更新记录见更新日志。','Versions listed below are what this site currently links (e.g. LOSEHU 0.13.3, F4HWN v7.0.0, Olafi v1.3.1 — see link titles). Firmware is community-maintained; when new versions release, this site updates the direct links and notes it in the changelog.')}</p>`+
