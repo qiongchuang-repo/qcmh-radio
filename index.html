@@ -451,7 +451,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.8</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 
@@ -471,6 +471,11 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.9",date:"2026-12-17",title:"固件选择按机型筛选",items:[
+  "固件选择下载改为先选机型、只显示该机型固件，不用一直往下翻",
+ ],itemsEn:[
+  "Firmware downloads now filter by selected model",
+ ]},
  {v:"v1.8",date:"2026-12-17",title:"字库一键写入",items:[
   "中文字库+拼音检索一键写入：网站自动取文件并写入，不用先下载到电脑再选文件（手动方式保留为备用）",
  ],itemsEn:[
@@ -1699,14 +1704,24 @@ async function satWrite(){const{log,prog}=modLog('sat');if(!satItems.length){log
  }catch(e){log('❌ '+e)}finally{await qsClose();}}
 
 // --- 固件选择（原自定义编译）---
-function compileHtml(){let h=`<div class="panel"><h3>🧪 ${L('固件选择','Firmware downloads')}</h3>
- <p class="note">${L('本站不能在线编译固件（编译需要服务器算力），这里按机型整理好现成固件的直达下载，点下载后到「固件升级」模块刷入。LOSEHU 各后缀区别：无后缀=未扩容，K=2Mbit 扩容，H=4Mbit 扩容，HS=4Mbit+SI4732 收音机改装，E/EK=英文版。','This site does not compile firmware online; below are curated direct downloads by model — download, then flash in Firmware Upgrade. LOSEHU suffixes: none=stock, K=2Mbit expanded, H=4Mbit expanded, HS=4Mbit+SI4732 mod, E/EK=English.')}</p>
- <p class="note">${L('下方为本站当前收录版本（如 LOSEHU 0.13.3、F4HWN v4.3/v7.0.0、八荒 v0.5.0、Olafi v1.3.1，以链接标题为准）。固件由社区维护，出新版后本站会更新直链，更新记录见更新日志。','Versions below are what this site currently links (e.g. LOSEHU 0.13.3, F4HWN v4.3/v7.0.0, Bahuang v0.5.0, Olafi v1.3.1 — see link titles). Firmware is community-maintained; new releases get updated links here, noted in the changelog.')}</p>`;
+function fwPick(id){
+ document.querySelectorAll('.fwChip').forEach(c=>c.classList.toggle('on',c.dataset.id===id));
+ const{brand,m}=findModel(id);
+ document.getElementById('fwList').innerHTML=
+  `<h4 style="margin:14px 0 6px">${brand} ${m.name}</h4><p class="note">${m.desc}</p>`+
+  m.fw.map(f=>`<div class="fw"><div><div class="t">${f[0]}</div><div class="d">${f[1]}</div></div>
+   <a class="btn ghost" href="${f[2]}" target="_blank" rel="noopener">${L('下载','Download')}</a></div>`).join('');}
+function compileHtml(){
+ let chips='';
  for(const b of DATA)for(const m of b.models){if(!m.fw||!m.fw.length)continue;
-  h+=`<h4 style="margin:14px 0 6px">${LANG==='en'?b.en:b.brand} ${m.name}</h4>`+m.fw.map(f=>
-   `<div class="fw"><div><div class="t">${f[0]}</div><div class="d">${f[1]}</div></div>
-    <a class="btn ghost" href="${f[2]}" download>${L('下载','Download')}</a></div>`).join('')}
- return h+`</div>`}
+  chips+=`<button class="fwChip" data-id="${m.id}" onclick="fwPick('${m.id}')">${b.brand} ${m.name}</button>`}
+ return `<style>.fwChip{padding:8px 14px;border-radius:999px;border:1px solid var(--line2);background:var(--card2);color:var(--txt);cursor:pointer;font-size:13.5px}
+ .fwChip.on{background:var(--acc);color:#1a1405;border-color:var(--acc);font-weight:700}</style>
+ <div class="panel"><h3>🧪 ${L('固件选择下载','Firmware downloads')}</h3>
+ <p class="note">${L('先选你的机型，下面只显示这个机型的固件。点下载后到「固件升级」模块刷入。LOSEHU 各后缀区别：无后缀=未扩容，K=2Mbit 扩容，H=4Mbit 扩容，HS=4Mbit+SI4732 收音机改装，E/EK=英文版。','Pick your model first — only its firmware shows below. LOSEHU suffixes: none=stock, K=2Mbit, H=4Mbit, HS=4Mbit+SI4732, E/EK=English.')}</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">${chips}</div>
+ <div id="fwList"><p class="note">${L('👆 先点上面选机型','👆 Pick a model above')}</p></div>
+ <p class="note" style="margin-top:10px">${L('固件由社区维护，出新版后本站会更新直链，更新记录见更新日志。','Firmware is community-maintained; new releases get updated links here.')}</p></div>`}
 
 // --- Bootloader（只读）---
 function blHtml(){return modPanel('bl',`<p class="note">Bootloader 是机器的引导程序，刷错直接变砖且无法用写频线救回，本站<b>不提供写入</b>。这里只读查看机器信息：正常开机连接看固件版本；刷机模式的 Bootloader 版本在「固件升级」开始时会显示在日志里。</p>
