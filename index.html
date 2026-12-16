@@ -455,7 +455,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.5</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.6</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 
@@ -475,6 +475,12 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.6",date:"2026-12-17",title:"卫星星历一键拉取",items:[
+  "星历模块新增一键拉取最新 TLE（Celestrak 数据，服务器缓存 6 小时），常用卫星勾选即填、上下行频率与亚音自动预填",
+  "手动粘贴 TLE 保留",
+ ],itemsEn:[
+  "Satellite module: one-click latest TLE fetch with preset frequencies for popular sats",
+ ]},
  {v:"v1.5",date:"2026-12-17",title:"泉盛固件扩充",items:[
   "老版 K5/K6（DP32）新增 VUURWERK v1.5.1 直链与 DTrac 卫星定制固件入口",
   "K1/V3（PY32）新增 KLEANFW v0.4.1 直链（实验性质，扰频/加密业余频段禁用）与 DTrac 入口",
@@ -1583,7 +1589,38 @@ async function fontWriteInner(addr,inputId){const{log,prog}=modLog('font');
  }catch(e){log('❌ '+e)}finally{await qsClose();}}
 
 // --- 卫星星历 ---
-function satHtml(){return modPanel('sat',`<p class="note">LOSEHU DPL 多普勒固件专用：粘贴 TLE 两行（可多颗星，每颗 3 行：名字/第1行/第2行），填上下行频率后写入。最多 45 颗。</p>
+const SAT_PRESETS=[
+ ["ISS 国际空间站","25544",145.990,437.800,67],["SO-50","27607",145.850,436.795,67],
+ ["AO-91","43017",435.250,145.960,0],["AO-73","39444",435.150,145.935,0],
+ ["PO-101","43678",437.500,145.900,141.3],["IO-86","40931",145.880,435.880,88.5],
+ ["AO-27","22825",145.850,436.795,0],["LilacSat-2 紫丁香二号","40908",144.350,437.200,67],
+ ["XW-2A 希望二号A","40903",435.030,145.675,0],["CAS-4A","42761",435.220,145.870,0],
+ ["CAS-4B","42759",435.280,145.925,0]];
+async function satFetch(){const{log}=modLog('sat');log('正在拉取最新星历（Celestrak）…');
+ try{const txt=await(await fetch('/api/tle')).text();
+  const lines=txt.split('\n').map(x=>x.trimEnd());const byId={};
+  for(let i=0;i+2<lines.length;i++){if(lines[i+1]&&lines[i+1][0]==='1'&&lines[i+2]&&lines[i+2][0]==='2')
+   byId[lines[i+1].slice(2,7).trim()]=[lines[i].trim(),lines[i+1],lines[i+2]]}
+  let html='',found=0;
+  SAT_PRESETS.forEach((pr,k)=>{const t=byId[pr[1]];if(!t)return;found++;
+   html+=row(`<label style="display:flex;gap:6px;align-items:center;min-width:210px"><input type="checkbox" id="satP${k}" checked> <b>${pr[0]}</b></label><span>上行 ${pr[2]}</span><span>下行 ${pr[3]}</span><span>亚音 ${pr[4]||'无'}</span>`)});
+  document.getElementById('satPick').innerHTML=html+
+   row(`<button class="btn" onclick="satApply()">✔ 填入所选卫星</button>`);
+  window._satTle=byId;log('✅ 拉取成功，常用卫星 '+found+' 颗已就绪（频率为常用参考值，以卫星官网为准），勾选后点填入');
+ }catch(e){log('❌ 拉取失败：'+e+'（可手动粘贴 TLE）')}}
+function satApply(){const{log}=modLog('sat');const byId=window._satTle||{};let out=[];
+ SAT_PRESETS.forEach((pr,k)=>{const c=document.getElementById('satP'+k);
+  if(c&&c.checked&&byId[pr[1]])out.push({pr,t:byId[pr[1]]})});
+ if(!out.length){log('❌ 没勾选卫星');return}
+ document.getElementById('satTle').value=out.map(o=>o.pr[0].split(' ')[0]+'\n'+o.t[1]+'\n'+o.t[2]).join('\n');
+ satParse();
+ out.forEach((o,i)=>{document.getElementById('satU'+i).value=o.pr[2];
+  document.getElementById('satD'+i).value=o.pr[3];
+  document.getElementById('satUT'+i).value=o.pr[4]||''});
+ log('✅ 已填入 '+out.length+' 颗，核对频率后点「写入星历」')}
+function satHtml(){return modPanel('sat',`<p class="note">LOSEHU DPL 多普勒固件专用。点「一键拉取」自动获取最新星历并预填常用卫星频率，勾选填入后写入；也可手动粘贴 TLE（每颗 3 行：名字/第1行/第2行）。最多 45 颗。</p>
+ ${row(`<button class="btn" onclick="satFetch()">🛰️ 一键拉取最新星历</button>`)}
+ <div id="satPick"></div>
  <textarea id="satTle" rows="7" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit" placeholder="ISS (ZARYA)&#10;1 25544U 98067A   ...&#10;2 25544  51.64 ..."></textarea>
  ${row(`<button class="btn ghost" onclick="satParse()">解析 TLE</button><button class="btn" onclick="satWrite()">📤 写入星历</button>`)}
  <div id="satList"></div>`)}
