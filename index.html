@@ -371,6 +371,16 @@ const DATA=[
   boot:null},
 ]},
 {brand:"宝锋",en:"Baofeng",models:[
+ {id:"dm-32uv",name:"DM-32UV",desc:"DMR 数字机 · 开源固件多模式",web:0,
+  steps:"<b>刷机步骤（谨慎）：</b>① 电脑 Chrome/Edge 打开固件自带的网页刷机工具，插好写频线；② <b>先完整备份原厂 Flash</b>（含校准与声码器，丢了无法恢复）并存好；③ 关机后<b>按住 PTT+SK1 开机</b>进升级模式；④ 在网页工具里选固件写入，期间不要拔线、不要断电；⑤ 刷完用网页 CPS 写码表（信道/区域/通话组）。<br><b>本站说明：</b>本站刷机模块<b>尚未在 DM-32UV 实机验证</b>，请用固件自带的网页工具刷，本站只做教程与链接整理。",
+  hw:"DM-32UV 是 DMR 数字机（HR_C7000 芯片），和 UV-32 外形相近但不是同一台，固件不能互刷。开源固件（OpenDM32/WaveX/N2UGS 等）刷后可多出 P25/NXDN/YSF 等模式，但声码器是原厂专有的，刷机工具会从你机器里提取合并——所以刷前备份原厂 Flash 是铁律。实验性固件，风险自负。",
+  fw:[
+   ["N2UGS 网页刷机 + CPS","浏览器直接刷开源固件、编辑码表（Chrome/Edge）","https://www.flashmydm32.com/"],
+   ["OpenDMR 开源固件（GitHub）","中文界面多模式固件，含安装手册，先看备份章节","https://github.com/va3bpf/OpenDMR"],
+   ["WaveX 固件（GitHub）","浏览器安装，手机式界面，含网页 CPS","https://github.com/uv32-wavex/wavex-dm32"],
+   ["DM-32UV 网页 CPS（原厂固件）","不刷机也能网页写频：信道/区域/联系人","https://github.com/K-Rebel/dm32uv-web-cps"],
+   ["AesApp WebCPS","网页写频，支持 DM-32UV 原厂与开源固件","https://cps.aes.app/"]],
+  boot:null},
  {id:"uv-5r",name:"UV-5R 系列",desc:"经典机型 · CHIRP 写频",web:0,
   steps:"UV-5R 没有用户固件升级，只有写频：关机插好 K 头写频线 → 正常开机（音量调到中间）→ CHIRP 里 Radio → Download From Radio 先读出存档备份 → 改信道 → Upload To Radio 写回。没有按住 PTT 开机这一步。",
   hw:"UV-5R 家族型号极多（5R/5RA/5RB/5RE/F8HP…），固件互不通用且官方很少放固件，一般只写频不刷机。刷机前务必核对机身标签的准确型号。",
@@ -422,7 +432,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.3</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.3.1</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 
@@ -442,6 +452,11 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.3.1",date:"2026-12-17",title:"新增 DM-32UV",items:[
+  "宝锋新增 DM-32UV 机型页：开源多模式固件（OpenDMR/WaveX/N2UGS）教程与网页刷机/CPS 链接，刷前完整备份原厂 Flash 警告置顶；本站未实机验证，已标注",
+ ],itemsEn:[
+  "Baofeng DM-32UV model page added: open-source multi-mode firmware guides and web flasher/CPS links, with full stock-flash backup warning; not verified on real hardware here",
+ ]},
  {v:"v1.3",date:"2026-12-17",title:"浅色主题 · 卡片美化",items:[
   "新增浅色/深色主题切换（右上角 ☀️/🌙 按钮，记住选择），白天看不刺眼",
   "首页机型卡片美化：对讲机线条图标、顶部渐变条、「网页直接刷」徽章带呼吸绿点",
