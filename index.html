@@ -308,7 +308,7 @@ function modulesHtml(){
 const DATA=[
 {brand:"泉盛",en:"Quansheng",models:[
  {id:"uv-k6-512",name:"UV-K6 512KB 扩容版",desc:"官方大容量版 · LOSEHU 中文固件",web:1,flashUrl:"https://k5.vicicode.cn/",flashName:"K5Web",
-  hw:"官方扩容版：DP32G030 主控 + 512KB（4Mbit）EEPROM。固件要选 LOSEHU 的 H 后缀版（LOSEHUxxxH），无后缀是未扩容版、K 后缀是 2Mbit 扩容版，别选错。刷完还要用 K5Web 写入中文字库和中文检索（只需写一次）。",
+  hw:"官方扩容版：DP32G030 主控 + 512KB（4Mbit）EEPROM。固件要选 LOSEHU 的 H 后缀版（LOSEHUxxxH），无后缀是未扩容版、K 后缀是 2Mbit 扩容版，别选错。刷完在本页左侧「中文字库/检索」模块写入中文字库和拼音检索（只需写一次，升级固件不用重写）。",
   fw:[
    ["⬇ LOSEHU133H 中文固件（推荐）","512KB 扩容版专用，中文信道/频谱/卫星，点开直接下载","https://github.com/losehu/uv-k5-firmware-custom/releases/download/0.13.3/LOSEHU133H.bin"],
    ["⬇ LOSEHU133HS","512KB + SI4732 收音改装版才用这个","https://github.com/losehu/uv-k5-firmware-custom/releases/download/0.13.3/LOSEHU133HS.bin"],
@@ -455,7 +455,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.6.1</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.6.2</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 
@@ -475,6 +475,11 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.6.2",date:"2026-12-17",title:"字库说明修正",items:[
+  "K6 512KB 页说明修正：中文字库+拼音检索直接在本页模块写入，不用去别的网站",
+ ],itemsEn:[
+  "K6 512KB note fixed: write Chinese font + pinyin right here",
+ ]},
  {v:"v1.6.1",date:"2026-12-17",title:"星历全部卫星可选",items:[
   "拉取后可从全部 100+ 颗卫星里搜索勾选（常用星频率预填，其他星自己填频率），写入上限 45 颗自动截断并提示",
  ],itemsEn:[
