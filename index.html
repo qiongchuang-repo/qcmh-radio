@@ -16,6 +16,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="琼窗电台 qcmh · 对讲机网页刷机">
 <meta name="twitter:description" content="琼窗电台 qcmh.us.ci：泉盛 UV-K1/K5/K6、宝锋 UV-5R 等对讲机网页刷机站，打开网页就能刷固件、换开机图、写信道、中文字库写入与校准备份，支持 LOSEHU、F4HWN、egzumer、八荒等固件下载。">
+<script>try{if(localStorage.getItem("qcmh-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -172,6 +173,37 @@ canvas{border:1px solid var(--line2);box-shadow:0 4px 18px rgba(0,0,0,.4)}
  .panel{padding:16px}
  iframe.flash{height:480px}
 }
+
+/* ---------- light theme ---------- */
+html[data-theme="light"]{
+ --bg:#eef2f9;--bg2:#f7f9fd;--card:#ffffff;--card2:#eef3fb;--line:#d3ddef;--line2:#b9c9e4;
+ --txt:#16233c;--mut:#54678a;--acc:#e8930c;--acc2:#0b84c4;--bad:#d63a3a;--ok:#12995a;
+ --shadow:0 6px 24px rgba(30,50,90,.10),0 1px 0 rgba(255,255,255,.6) inset;
+}
+html[data-theme="light"] body{background:
+ radial-gradient(900px 460px at 85% -120px,rgba(120,170,240,.30),transparent 60%),
+ radial-gradient(700px 420px at -10% 110%,rgba(255,176,32,.16),transparent 60%),
+ linear-gradient(180deg,var(--bg2),var(--bg) 320px);background-attachment:fixed}
+html[data-theme="light"] aside{background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(238,243,251,.97))}
+html[data-theme="light"] .search,html[data-theme="light"] input[type=text],html[data-theme="light"] input[type=number],
+html[data-theme="light"] input:not([type]),html[data-theme="light"] select,html[data-theme="light"] textarea{background:#fff!important}
+html[data-theme="light"] .nav-item{color:#33456b}
+html[data-theme="light"] .nav-sec,html[data-theme="light"] .side-foot,html[data-theme="light"] footer{color:#7c8fb3}
+html[data-theme="light"] .panel{background:linear-gradient(180deg,#ffffff,var(--card))}
+html[data-theme="light"] .hero{background:radial-gradient(620px 260px at 18% -90px,rgba(120,180,245,.35),transparent 65%),
+ radial-gradient(420px 200px at 95% 130%,rgba(255,176,32,.18),transparent 60%),#fff}
+html[data-theme="light"] .warn{background:linear-gradient(180deg,#fff1f1,#fff8f8)}
+html[data-theme="light"] #connBar{background:rgba(255,255,255,.88)!important}
+html[data-theme="light"] .model{box-shadow:0 2px 10px rgba(30,50,90,.08)}
+html[data-theme="light"] .model:hover{box-shadow:0 10px 26px rgba(30,50,90,.16),0 0 0 1px rgba(232,147,12,.25)}
+html[data-theme="light"] ::-webkit-scrollbar-thumb{background:#b9c9e4}
+/* model card polish */
+.model{position:relative;overflow:hidden}
+.model::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
+ background:linear-gradient(90deg,var(--acc),transparent 75%);opacity:.85}
+.model .ric{width:34px;height:44px;margin-bottom:9px;color:var(--acc2);opacity:.9}
+.model .tag.web::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+ background:var(--ok);margin-right:6px;box-shadow:0 0 7px var(--ok);vertical-align:1px}
 </style>
 </head>
 <body>
@@ -185,6 +217,7 @@ canvas{border:1px solid var(--line2);box-shadow:0 4px 18px rgba(0,0,0,.4)}
 </aside>
 <main id="main"></main>
 <div id="connBar" style="position:fixed;top:14px;right:18px;z-index:50;display:flex;gap:10px;align-items:center;background:rgba(13,18,32,.85);border:1px solid var(--line);border-radius:999px;padding:7px 8px 7px 16px;backdrop-filter:blur(8px)">
+<button class="btn ghost" id="themeBtn" style="padding:7px 12px" onclick="toggleTheme()" title="浅色/深色">☀️</button>
 <button class="btn ghost" id="langBtn" style="padding:7px 12px" onclick="setLang(LANG==='en'?'zh':'en')">EN</button>
 <span id="connStat" style="font-size:13px;color:var(--mut)">未连接</span>
 <button class="btn" id="connBtn" style="padding:7px 16px" onclick="globalConnect()">🔌 连接机器</button>
@@ -193,6 +226,11 @@ canvas{border:1px solid var(--line2);box-shadow:0 4px 18px rgba(0,0,0,.4)}
 <script>
 let LANG='zh';try{LANG=localStorage.getItem('qcmh-lang')==='en'?'en':'zh'}catch(e){}
 const L=(zh,en)=>LANG==='en'?en:zh;
+function syncThemeBtn(){const b=document.getElementById('themeBtn');if(b)b.textContent=document.documentElement.dataset.theme==='light'?'🌙':'☀️'}
+function toggleTheme(){const t=document.documentElement.dataset.theme==='light'?'dark':'light';
+ if(t==='light')document.documentElement.dataset.theme='light';else delete document.documentElement.dataset.theme;
+ try{localStorage.setItem('qcmh-theme',t)}catch(e){}syncThemeBtn()}
+syncThemeBtn();
 const _visited=new Set();
 function trackVisit(page){if(_visited.has(page))return;_visited.add(page);
  try{fetch('/api/visit',{method:'POST',body:page})}catch(e){}}
@@ -384,9 +422,11 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.2.4</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.3</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
+
+const RADIO_SVG='<svg class="ric" viewBox="0 0 34 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 14V3"/><circle cx="11" cy="3" r="1.6" fill="currentColor"/><rect x="6" y="14" width="22" height="27" rx="4"/><rect x="10.5" y="19" width="13" height="8" rx="1.5"/><path d="M11 32h3M16 32h3M21 32h2M11 36.5h3M16 36.5h3M21 36.5h2"/></svg>';
 function renderList(){
  const q=$("#q").value.trim().toLowerCase();
  let html="";
@@ -394,7 +434,7 @@ function renderList(){
   const ms=b.models.filter(m=>!q||(b.brand+m.name+m.desc).toLowerCase().includes(q));
   if(!ms.length)continue;
   html+=`<div class="brand"><h2>${LANG==='en'?b.en:b.brand}<small>${LANG==='en'?'':b.en}</small></h2><div class="grid">`+
-   ms.map(m=>`<div class="model" onclick="openModel('${m.id}')">
+   ms.map(m=>`<div class="model" onclick="openModel('${m.id}')">${RADIO_SVG}
      <div class="nm">${m.name}</div><div class="ds">${m.desc}</div>
      <span class="tag ${m.web?'web':'dl'}">${m.web?L('🌐 网页直接刷','🌐 Web flashing'):L('⬇️ 固件/软件下载','⬇️ Firmware / software')}</span></div>`).join("")+
    `</div></div>`;
@@ -402,6 +442,13 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.3",date:"2026-12-17",title:"浅色主题 · 卡片美化",items:[
+  "新增浅色/深色主题切换（右上角 ☀️/🌙 按钮，记住选择），白天看不刺眼",
+  "首页机型卡片美化：对讲机线条图标、顶部渐变条、「网页直接刷」徽章带呼吸绿点",
+ ],itemsEn:[
+  "Light/dark theme toggle (top right, remembered)",
+  "Model cards polished: radio line icon, gradient top bar, glowing web-flashing badge",
+ ]},
  {v:"v1.2.4",date:"2026-12-17",title:"按机型分别提示",items:[
   "选错固件时按固件标识分别提示：K10 Pro 官方固件、LOSEHU 各后缀（未扩容/K/H/HS/英文版）、八荒（K1/V3）、F4HWN 各自说明该用哪个入口、去哪个机型页下载，不再一句话打发",
  ],itemsEn:[
