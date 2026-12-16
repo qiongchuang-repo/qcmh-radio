@@ -384,7 +384,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.2.3</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.2.4</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 function renderList(){
@@ -402,6 +402,11 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.2.4",date:"2026-12-17",title:"按机型分别提示",items:[
+  "选错固件时按固件标识分别提示：K10 Pro 官方固件、LOSEHU 各后缀（未扩容/K/H/HS/英文版）、八荒（K1/V3）、F4HWN 各自说明该用哪个入口、去哪个机型页下载，不再一句话打发",
+ ],itemsEn:[
+  "Wrong-firmware hints are now specific to the detected firmware family (K10 Pro stock, LOSEHU suffixes, Bahuang, F4HWN)",
+ ]},
  {v:"v1.2.3",date:"2026-12-17",title:"刷错固件友好提示",items:[
   "刷机选错固件时不再报文件大小，改成人话提示：可能是别的机型的固件、已中止未写入、机器没事，并引导去机型页面下载对应固件",
  ],itemsEn:[
@@ -633,8 +638,24 @@ function fwUnpack(enc,log){
  log('固件版本标识：'+new TextDecoder().decode(version).split('\0')[0]+'，大小 '+out.length+' 字节');
  return{fw:out,version};
 }
+function fwHint(vstr,entry){
+ const v=(vstr||'').trim();
+ if(/^8\.0[12]\./.test(v))return '你选的这个是 UV-K10 Pro 的官方固件（标识 '+v+'），K10 Pro 不能用这个入口刷：请到左侧「UV-K10 Pro」页面，用它自带的在线工具（Olafi Studio / TonTo 工具）刷，并先备份校准。';
+ if(/LOSEHU/i.test(v)){
+  if(/HS$/i.test(v))return '你选的是 LOSEHU HS 版（512KB 扩容 + SI4732 收音改装机专用，标识 '+v+'），普通机器刷了收音功能对不上。请核对你的机器是不是扩容改装版，不是的话去机型页面换对应后缀的固件（无后缀=未扩容，K=256KB 扩容，H=512KB 扩容）。';
+  if(/H$/i.test(v))return '你选的是 LOSEHU H 版（512KB 扩容版专用，标识 '+v+'）。如果你的机器不是 512KB 扩容版，刷了会出问题；未扩容请用无后缀版，256KB 扩容请用 K 版，都在对应机型页面下载。';
+  if(/EK$/i.test(v))return '你选的是 LOSEHU EK 英文版（256KB 扩容，标识 '+v+'），刷完菜单是英文且需要扩容机。想要中文请去机型页面下中文版（无后缀/K/H 按你的扩容情况选）。';
+  if(/K$/i.test(v))return '你选的是 LOSEHU K 版（256KB 扩容版专用，标识 '+v+'）。未扩容机器请用无后缀版，512KB 扩容请用 H 版，在对应机型页面下载。';
+  if(/E$/i.test(v))return '你选的是 LOSEHU E 英文版（未扩容，标识 '+v+'），刷完菜单是英文。想要中文请去机型页面下无后缀中文版。';
+  return '你选的是 LOSEHU 未扩容版（标识 '+v+'）。如果你的机器是扩容版（256KB 用 K 版、512KB 用 H 版），这个固件用不上扩容内存，请去对应机型页面换。';
+ }
+ if(/bahuang/i.test(v)||v.indexOf('八荒')>=0)return '你选的是八荒固件（标识 '+v+'），这是 K1/V3 新版（PY32 芯片）专用的，老版 K5/K6（DP32 芯片）刷不了。K1/V3 请用本模块下面的「K1/V3 DFU」入口刷；老版机器请去机型页面下 LOSEHU/F4HWN。';
+ if(/F4HWN/i.test(v))return '你选的是 F4HWN 固件（标识 '+v+'）。F4HWN 分老版 K5/K6 版和 K1/V3 的 Fusion 版，两边不通用：请核对下载来源的机型标注，老版用本入口、K1/V3 用下面 DFU 入口，别混刷。';
+ if(entry==='dfu')return '这个文件不像 K1/V3（PY32）能刷的固件：K1/V3 只认八荒、F4HWN Fusion 这类新版固件，老版 K5/K6 的 LOSEHU 等固件刷不进去。请到左侧「UV-K1」或「新版 V3」页面下载对应固件。';
+ return '这个文件不像 K5/K6 老版（DP32）能刷的固件：老版只认 LOSEHU、F4HWN 老版、egzumer 这类固件，K1/V3、K10 Pro、TK11 的固件都刷不进去。请到左侧你的机型页面下载对应固件。';
+}
 async function qsFlash(fw,version,log,prog){
- if(fw.length>0xefff)throw '❌ 这个固件看起来选错了：文件比 K5/K6 老版能刷的固件大很多，可能是别的机型（比如 K10 Pro、TK11）的官方固件。已中止，没有写入任何数据，机器没事。请到左侧你的机型页面，下载对应机型的固件再刷。';
+ if(fw.length>0xefff)throw '已中止，没有写入任何数据，机器没事。'+fwHint(new TextDecoder().decode(version).split('\0')[0],'old');
  log('等待机器进入刷机模式（按住 PTT 开机，手电筒常亮）…');
  const ready=await qsWait(0x18,15000);
  const bl=new TextDecoder().decode(ready.slice(0x14,0x14+7));
@@ -642,7 +663,7 @@ async function qsFlash(fw,version,log,prog){
  await qsSend(new Uint8Array([0x30,0x05,0x10,0x00,...version]));
  const resp=await qsWait(0x18,5000);
  if(version[0]!==0x2a&&resp[0x14]!==version[0])
-   throw '❌ 固件和机器对不上：这台机器要的是「'+String.fromCharCode(resp[0x14])+'」开头的固件，你选的是「'+String.fromCharCode(version[0])+'」开头的，应该是选错机型/版本的固件了。已中止，没有写入，机器没事。请到左侧你的机型页面核对硬件版本，重新下载对应固件。';
+   throw '已中止，没有写入，机器没事。这台机器要的是「'+String.fromCharCode(resp[0x14])+'」开头的固件，你选的是「'+String.fromCharCode(version[0])+'」开头的。'+fwHint(new TextDecoder().decode(version).split('\0')[0],'old');
  log('版本校验通过，开始刷写…');
  const finalAddr=(fw.length+0xff)&~0xff;
  for(let i=0;i<fw.length;i+=0x100){
@@ -656,8 +677,8 @@ async function qsFlash(fw,version,log,prog){
  }
  log('✅ 刷写完成，机器将自动重启');
 }
-async function qsFlash2(img,log,prog){
- if(img.length>0x1d000)throw '❌ 这个固件看起来选错了：文件比 K1/V3 能刷的固件大很多，可能是别的机型的固件。已中止，没有写入任何数据，机器没事。请到左侧你的机型页面，下载对应机型的固件再刷。';
+async function qsFlash2(img,log,prog,vstr){
+ if(img.length>0x1d000)throw '已中止，没有写入任何数据，机器没事。'+fwHint(vstr,'dfu');
  log('等待机器进入 DFU 模式（关机后按住 PTT 开机，屏幕不亮）…');
  let bl='';
  for(let i=0;i<5;i++){const r=await qsWait(0x18,15000);
@@ -745,13 +766,13 @@ async function runTool(mode){
    const f=document.getElementById('fwFile').files[0];
    if(!f)throw '先选择固件 .bin 文件';
    if(!confirm('确认这是 K1/V3（PY32）专用固件？刷错可能变砖。'))throw '已取消';
-   let img=new Uint8Array(await f.arrayBuffer());
+   let img=new Uint8Array(await f.arrayBuffer()),vstr='';
    const sp=img[0]|(img[1]<<8)|(img[2]<<16)|(img[3]<<24),rv=img[4]|(img[5]<<8)|(img[6]<<16)|(img[7]<<24);
    if(!((sp&0xfff00000)>>>0===0x20000000&&(rv&0xfff00000)>>>0===0x08000000)){
-     const{fw,version}=fwUnpack(img,log);img=fw;
+     const{fw,version}=fwUnpack(img,log);img=fw;vstr=new TextDecoder().decode(version).split('\0')[0];
      log('已识别为打包固件，解包后刷写');
    }
-   await qsFlash2(img,log,prog);
+   await qsFlash2(img,log,prog,vstr);
   }else if(mode==='flash'){
    const f=document.getElementById('fwFile').files[0];
    if(!f)throw '先选择固件 .bin 文件';
