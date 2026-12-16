@@ -387,8 +387,6 @@ const DATA=[
   steps:"<b>刷机步骤（谨慎）：</b>① 电脑 Chrome/Edge 打开固件自带的网页刷机工具，插好写频线；② <b>先完整备份原厂 Flash</b>（含校准与声码器，丢了无法恢复）并存好；③ 关机后<b>按住 PTT+SK1 开机</b>进升级模式；④ 在网页工具里选固件写入，期间不要拔线、不要断电；⑤ 刷完用网页 CPS 写码表（信道/区域/通话组）。<br><b>本站说明：</b>本站刷机模块<b>尚未在 DM-32UV 实机验证</b>，请用固件自带的网页工具刷，本站只做教程与链接整理。",
   hw:"DM-32UV 是 DMR 数字机（HR_C7000 芯片），和 UV-32 外形相近但不是同一台，固件不能互刷。开源固件（OpenDM32/WaveX/N2UGS 等）刷后可多出 P25/NXDN/YSF 等模式，但声码器是原厂专有的，刷机工具会从你机器里提取合并——所以刷前备份原厂 Flash 是铁律。实验性固件，风险自负。",
   fw:[
-   ["BI1BIF 中文站（推荐）","中文优化版固件+网页刷机+开机图/壁纸工具，中文教程","https://bi1bif.github.io/dm32-zh/zh/"],
-   ["BI1BIF 仓库（GitHub）","dm32-zh 源码，MIT 许可，基于 RadioFoundry","https://github.com/BI1BIF/dm32-zh"],
    ["N2UGS 网页刷机 + CPS","浏览器直接刷开源固件、编辑码表（Chrome/Edge）","https://www.flashmydm32.com/"],
    ["OpenDMR 开源固件（GitHub）","中文界面多模式固件，含安装手册，先看备份章节","https://github.com/va3bpf/OpenDMR"],
    ["WaveX 固件（GitHub）","浏览器安装，手机式界面，含网页 CPS","https://github.com/uv32-wavex/wavex-dm32"],
@@ -446,7 +444,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.4</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.4.1</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 
@@ -466,6 +464,11 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.4.1",date:"2026-12-17",title:"DM-32UV 链接调整",items:[
+  "DM-32UV 页面链接清单调整，待相关作者确认后再补充中文资源链接",
+ ],itemsEn:[
+  "DM-32UV link list adjusted pending author confirmation",
+ ]},
  {v:"v1.4",date:"2026-12-17",title:"首页与机型页美化",items:[
   "首页新增功能亮点条：网页直接刷、选错固件拦截、三档备份、多品牌机型库",
   "机型页头部升级：对讲机图框 + 大标题 + 网页刷/下载徽章，一眼看清这台机器能怎么玩",
