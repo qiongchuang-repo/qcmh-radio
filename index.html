@@ -326,9 +326,9 @@ const DATA=[
    ["TonTo 项目页","刷机说明与版本更新看这里","https://github.com/iittu/TonTo-uvk10pro"],
    ["Olafi 项目页","在线 Studio 入口与字库/App 说明看这里","https://github.com/iittu/uvk10pro-Olafi-firmware"]],
   boot:["Olafi 项目页（字库/App）","刷完主固件后按项目说明装中文字库与 App 资源","https://github.com/iittu/uvk10pro-Olafi-firmware"]},
- {id:"tk11",name:"TK11",desc:"泉盛新款 · 官方软件升级",web:0,
+ {id:"tk11",name:"TK11（TK115/TK118 太空大金刚）",desc:"泉盛太空大金刚 TK115/TK118 · 官方软件升级",web:0,
   steps:"官方升级程序流程：正常开机插线先备份信道 → 关机后按官方升级说明的按键组合开机进升级模式 → 官方程序选固件写入。按键组合以官网升级包内说明为准，别套用 K 系列的按住 PTT。",
-  hw:"TK11 无社区网页刷机，用官方升级程序 + 固件包，下载后在电脑上刷。",
+  hw:"TK11（TK11(5)=TK115 2500mAh 版、TK11(8)=TK118 3000mAh 版，太空大金刚）无社区网页刷机，也没有开源第三方固件，别套用 K5/K6 固件刷，会变砖。，用官方升级程序 + 固件包，下载后在电脑上刷。",
   fw:[["官方固件与写频软件","泉盛官网产品页下载","https://en.qsfj.com/"]],
   boot:null},
 ]},
@@ -384,7 +384,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.2</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.2.1</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 function renderList(){
@@ -402,6 +402,11 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.2.1",date:"2026-12-16",title:"TK11 别名",items:[
+  "泉盛 TK11 名称补上别名「TK115/TK118 太空大金刚」，搜哪个叫法都能找到该机型页",
+ ],itemsEn:[
+  "Quansheng TK11 renamed with its TK115/TK118 Taiko Kong aliases so either name finds the model page",
+ ]},
  {v:"v1.2",date:"2026-12-16",title:"反馈入口",items:[
   "侧边栏「关于」区新增反馈入口：抖音、Telegram @qiongCz，刷机遇到问题或机型不支持可以直接联系站长",
   "网页刷机机型页新增四步流程示意图：正常开机备份 → 关机不拔线 → 按住 PTT 开机 → 网页写入，一看就懂",
