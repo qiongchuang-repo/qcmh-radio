@@ -261,27 +261,23 @@ function applyLang(){
  else if(/^mod\d+$/.test(curNav))openModule(+curNav.slice(3));
  else openModel(curNav);
 }
-const FLASH1="https://egzumer.github.io/uvtools/";
-const FLASH2="https://armel.github.io/uvtools2/?mode=flash";
-const DUMP2="https://armel.github.io/uvtools2/?mode=dump";
 const STUDIO="https://armel.github.io/uvstudio/";
 const CHIRP="https://chirp.danplanet.com/projects/chirp/wiki/Home";
 const UVMOD="https://whosmatt.github.io/uvmod/";
-const K5="https://k5.vicicode.cn/";
 const MODULES=[
- ["🔌","连接 / 基本信息","正常开机插写频线，点右上角连接，查看机器与固件信息",K5],
- ["⬆️","固件升级","按住 PTT 开机进升级模式，在此选固件更新",K5],
- ["💾","备份 / 还原","备份配置与校准数据（刷机前必做），也可还原",K5],
- ["📡","信道写入","CPS 里编辑/导入信道频率、中文信道名，写入机器",K5],
- ["📻","收音机","FM 收音机频道参数编辑写入",K5],
- ["👥","MDC 联系人","MDC1200 联系人列表编辑写入",K5],
- ["☎️","DTMF 联系人","DTMF 联系人/号码编辑写入",K5],
- ["⚙️","机器设置","开机字符、菜单参数等设置读写",K5],
- ["🖼️","开机图片","创意工坊上传/下载自定义开机图片与固件",K5],
- ["🔤","中文字库 / 检索","扩容机刷完固件后写入（只需一次）",K5+"#/tool/chi"],
- ["🛰️","卫星星历写入","多普勒固件的卫星 TLE 星历写入",K5+"#/tool/sat2"],
- ["🧪","固件选择下载","按机型整理好的固件直达下载（本站不在线编译）","https://k5.vicicode.com/#/idea/losehu"],
- ["🔁","Bootloader 工具","多固件引导相关工具（进阶）",K5+"#/tool/bl"],
+ ["🔌","连接 / 基本信息","正常开机插写频线，点右上角连接，查看机器与固件信息"],
+ ["⬆️","固件升级","按住 PTT 开机进升级模式，在此选固件更新"],
+ ["💾","备份 / 还原","备份配置与校准数据（刷机前必做），也可还原"],
+ ["📡","信道写入","全字段编辑/导入信道、中文信道名、信道包，写入机器"],
+ ["📻","收音机","FM 收音机频道参数编辑写入"],
+ ["👥","MDC 联系人","MDC1200 联系人列表编辑写入"],
+ ["☎️","DTMF 联系人","DTMF 联系人/号码编辑写入"],
+ ["⚙️","机器设置","开机字符、菜单参数等设置读写"],
+ ["🖼️","开机图片","内置素材或上传图片自制开机图，缩放/偏移/阈值可调"],
+ ["🔤","中文字库 / 检索","扩容机刷完固件后写入（只需一次）"],
+ ["🛰️","卫星星历写入","一键拉取最新星历，常用卫星勾选写入（DPL 固件）"],
+ ["🧪","固件选择下载","按机型整理好的固件直达下载（本站不在线编译）"],
+ ["🔁","Bootloader 工具","多固件引导相关工具（进阶）"],
 ];
 const MODULES_EN=[
  ["Connect / Info","Power on, plug in the cable, tap Connect (top right) to see radio & firmware info"],
@@ -307,7 +303,7 @@ function modulesHtml(){
 
 const DATA=[
 {brand:"泉盛",en:"Quansheng",models:[
- {id:"uv-k6-512",name:"UV-K6 512KB 扩容版",desc:"官方大容量版 · LOSEHU 中文固件",web:1,flashUrl:"https://k5.vicicode.cn/",flashName:"K5Web",
+ {id:"uv-k6-512",name:"UV-K6 512KB 扩容版",desc:"官方大容量版 · LOSEHU 中文固件",web:1,
   hw:"官方扩容版：DP32G030 主控 + 512KB（4Mbit）EEPROM。固件要选 LOSEHU 的 H 后缀版（LOSEHUxxxH），无后缀是未扩容版、K 后缀是 2Mbit 扩容版，别选错。刷完在本页左侧「中文字库/检索」模块写入中文字库和拼音检索（只需写一次，升级固件不用重写）。",
   fw:[
    ["⬇ LOSEHU133H 中文固件（推荐）","512KB 扩容版专用，中文信道/频谱/卫星，点开直接下载","https://github.com/losehu/uv-k5-firmware-custom/releases/download/0.13.3/LOSEHU133H.bin"],
@@ -322,9 +318,9 @@ const DATA=[
    ["⬇ 六合固件 v0.6.0","专为 K6 V1 + 512KB 的中文固件，点开直接下载","https://github.com/hyggx/liuhe-firmware/releases/download/v0.6.0/hygg-v0.6.0.packed.bin"],
    ["⬇ 六合中文字库","配合六合固件的字库文件","https://github.com/hyggx/liuhe-firmware/releases/download/v0.6.0/cjk_font-v0.6.0.bin"],
    ["官方原版固件","刷回原厂用（官网）","https://en.qsfj.com/products/3002"]],
-  boot:["K5Web 字库/开机图","写入中文字库、中文检索，创意工坊可传自定义开机图","https://k5.vicicode.cn/#/tool/chi"]},
+  boot:["本站字库/开机图模块","中文字库+拼音检索、开机图片（内置素材/上传自制）都在本站左侧模块里直接写","mod:9"]},
  {id:"uv-k1",name:"UV-K1",desc:"PY32F071 新主控 · 中文固件",web:2,
-  hw:"UV-K1 全部为 PY32F071 主控，用 uvtools2 网页刷机。注意与老版 K5/K6（DP32G030）固件不通用。",
+  hw:"UV-K1 全部为 PY32F071 主控，在本页下方用本站「K1/V3 DFU」入口网页刷机。注意与老版 K5/K6（DP32G030）固件不通用。",
   fw:[
    ["⬇ 八荒固件 v0.5.0（中文）","专为 K1/K5 V3 的中文固件，点开直接下载","https://github.com/hyggx/bahuang-firmware/releases/download/v0.5.0/bahuang-v0.5.0-default.bin"],
    ["⬇ 八荒中文字库 cjk_font.bin","配合八荒固件刷入，界面变中文","https://github.com/hyggx/bahuang-firmware/releases/download/v0.5.0/cjk_font.bin"],
@@ -351,7 +347,7 @@ const DATA=[
    ["官方原版固件","2.01.xx 系列，刷回原厂用（官网）","https://en.qsfj.com/products/3268"]],
   boot:["UVMod 自定义","改开机图/频率范围生成固件","https://whosmatt.github.io/uvmod/"]},
  {id:"uv-k5-v3",name:"UV-K5 / K6 新版 V3",desc:"PY32F071 主控 · 2025年底后新机",web:2,
-  hw:"新版主控 PY32F071，固件版本号 7.00.xx。用 uvtools2 刷机，老版固件刷进来会变砖。",
+  hw:"新版主控 PY32F071，固件版本号 7.00.xx。在本页下方用本站「K1/V3 DFU」入口刷机，老版固件刷进来会变砖。",
   fw:[
    ["⬇ 八荒固件 v0.5.0（中文）","中文界面，点开直接下载","https://github.com/hyggx/bahuang-firmware/releases/download/v0.5.0/bahuang-v0.5.0-default.bin"],
    ["⬇ 八荒中文字库 cjk_font.bin","配合八荒固件刷入","https://github.com/hyggx/bahuang-firmware/releases/download/v0.5.0/cjk_font.bin"],
@@ -455,7 +451,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.6.2</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.7</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 
@@ -475,6 +471,12 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.7",date:"2026-12-17",title:"全站文案与入口清理",items:[
+  "机型页字库/开机图/信道入口全部指向本站模块，不再跳外部站（备用链接保留并标注）",
+  "K1/V3 说明改为本站 DFU 入口；信道导出说明修正为真 Excel；模块简介与现状对齐",
+ ],itemsEn:[
+  "All model-page tool entries now point to built-in modules; copy aligned with current features",
+ ]},
  {v:"v1.6.2",date:"2026-12-17",title:"字库说明修正",items:[
   "K6 512KB 页说明修正：中文字库+拼音检索直接在本页模块写入，不用去别的网站",
  ],itemsEn:[
@@ -634,8 +636,6 @@ function flashDiagram(){
 
 function openModel(id){
  const {brand,m}=findModel(id);curNav=id;renderNav();trackVisit(id);
- const flashUrl=m.flashUrl||(m.web===1?FLASH1:m.web===2?FLASH2:null);
- const flashName=m.flashName||("uvtools"+(m.web===2?"2":""));
  let h=`
  <div class="panel mhead"><div class="mfig">${RADIO_SVG}</div><div><h3 style="font-size:24px">${brand} ${m.name}</h3><p class="note">${m.desc}</p><span class="tag ${m.web?'web':'dl'}">${m.web?L('🌐 网页直接刷','🌐 Web flashing'):L('⬇️ 固件/软件下载','⬇️ Firmware / software')}</span></div></div>
  <div class="panel warn"><h3>⚠️ ${L('刷机前先备份','Back up before flashing')}</h3><p>${L('动手前先<b>备份配置与校准数据</b>并存好（建议用机器 SN 号命名），刷机期间不要拔线、不要断电；网页刷机用<b>电脑 Chrome / Edge</b>，手机刷不了。','<b>Back up config & calibration</b> first and keep the files safe (name them with the radio SN). Do not unplug or lose power while flashing; use <b>desktop Chrome / Edge</b> — phones cannot flash.')}</p></div>
@@ -661,10 +661,12 @@ function openModel(id){
  }
  h+=`<div class="panel"><h3><span class="n">3</span> ${L('开机图 / 中文字体','Boot image / Chinese font')}</h3>`+
  (m.boot?`<div class="fw"><div><div class="t">${m.boot[0]}</div><div class="d">${m.boot[1]}</div></div>
-   <a class="btn ghost" href="${m.boot[2]}" target="_blank" rel="noopener">${L('打开','Open')}</a></div>`
+   ${m.boot[2].startsWith('mod:')?`<button class="btn ghost" onclick="openModule(${m.boot[2].slice(4)})">${L('打开模块','Open tool')}</button>`:`<a class="btn ghost" href="${m.boot[2]}" target="_blank" rel="noopener">${L('打开','Open')}</a>`}</div>`
   :`<p class="note">该机型暂无开机图自定义工具；泉盛 K 系列支持开机图与中文字体刷写。</p>`)+`</div>
  <div class="panel"><h3><span class="n">4</span> ${L('信道写入（写频）','Channel programming')}</h3>
- <div class="fw"><div><div class="t">UV Studio 网页写频</div><div class="d">泉盛 K 系列网页版写频/备份工具</div></div>
+ <div class="fw"><div><div class="t">本站信道写入模块</div><div class="d">全字段编辑、Excel 导入导出、信道包按省勾选，直接在本页写</div></div>
+  <button class="btn ghost" onclick="openModule(3)">打开模块</button></div>
+ <div class="fw"><div><div class="t">UV Studio 网页写频（备用）</div><div class="d">泉盛 K 系列网页版写频/备份工具</div></div>
   <a class="btn ghost" href="${STUDIO}" target="_blank" rel="noopener">打开</a></div>
  <div class="fw"><div><div class="t">CHIRP 写频软件</div><div class="d">免费开源，支持宝锋/泉盛等绝大多数机型（注意选对应固件的驱动）</div></div>
   <a class="btn ghost" href="${CHIRP}" target="_blank" rel="noopener">下载</a></div>
@@ -1268,7 +1270,7 @@ function parseCode(s){s=(s||'').trim();if(!s||s==='关')return[0,0];
  m=s.match(/DCS(反相)?\s*([0-7]+)/i);if(m){const v=parseInt(m[2],8),i=DCS.indexOf(v);
   return[m[1]?3:2,i<0?0:i]}
  return[0,0]}
-function chHtml(){return modPanel('ch',`<p class="note">泉盛 K5/K6（LOSEHU/egzumer/F4HWN 类固件）200 信道，全部字段可改：名称、RX/TX、收发亚音、功率、宽窄带、调制、步进、PTT ID、繁忙锁定、DTMF 解码、扰频、扫描列表、压扩。先读出再改，写入只写改动过的；清空 RX=删除信道。中文名最多 6 个汉字。导出为 Excel 可打开的 CSV 全字段表格。</p>
+function chHtml(){return modPanel('ch',`<p class="note">泉盛 K5/K6（LOSEHU/egzumer/F4HWN 类固件）200 信道，全部字段可改：名称、RX/TX、收发亚音、功率、宽窄带、调制、步进、PTT ID、繁忙锁定、DTMF 解码、扰频、扫描列表、压扩。先读出再改，写入只写改动过的；清空 RX=删除信道。中文名最多 6 个汉字。导出为真 Excel（.xlsx）全字段表格，固定字段带下拉选择。</p>
  ${packHtml()}
  ${row(`<button class="btn" onclick="chRead()">📥 读取信道</button><button class="btn" onclick="chWrite()">📤 写入改动</button>${impBtns('ch')}`)}
  <div id="chList" style="max-height:560px;overflow:auto;white-space:nowrap"></div>`)}
