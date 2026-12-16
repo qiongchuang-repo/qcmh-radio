@@ -384,7 +384,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.2.2</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.2.3</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 function renderList(){
@@ -402,6 +402,11 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.2.3",date:"2026-12-17",title:"刷错固件友好提示",items:[
+  "刷机选错固件时不再报文件大小，改成人话提示：可能是别的机型的固件、已中止未写入、机器没事，并引导去机型页面下载对应固件",
+ ],itemsEn:[
+  "Wrong-firmware errors now explain in plain words that the file is likely for another model, nothing was written, and where to get the right firmware",
+ ]},
  {v:"v1.2.2",date:"2026-12-17",title:"K10 Pro 固件更新",items:[
   "UV-K10 Pro 固件直链更新：TonTo 通透 v1.0.2 → v1.0.4，Olafi v1.2.2 → v1.3.1",
  ],itemsEn:[
@@ -620,7 +625,7 @@ async function qsEeWrite(addr,data){
 const FW_XOR=[0x47,0x22,0xc0,0x52,0x5d,0x57,0x48,0x94,0xb1,0x60,0x60,0xdb,0x6f,0xe3,0x4c,0x7c,0xd8,0x4a,0xd6,0x8b,0x30,0xec,0x25,0xe0,0x4c,0xd9,0x00,0x7f,0xbf,0xe3,0x54,0x05,0xe9,0x3a,0x97,0x6b,0xb0,0x6e,0x0c,0xfb,0xb1,0x1a,0xe2,0xc9,0xc1,0x56,0x47,0xe9,0xba,0xf1,0x42,0xb6,0x67,0x5f,0x0f,0x96,0xf7,0xc9,0x3c,0x84,0x1b,0x26,0xe1,0x4e,0x3b,0x6f,0x66,0xe6,0xa0,0x6a,0xb0,0xbf,0xc6,0xa5,0x70,0x3a,0xba,0x18,0x9e,0x27,0x1a,0x53,0x5b,0x71,0xb1,0x94,0x1e,0x18,0xf2,0xd6,0x81,0x02,0x22,0xfd,0x5a,0x28,0x91,0xdb,0xba,0x5d,0x64,0xc6,0xfe,0x86,0x83,0x9c,0x50,0x1c,0x73,0x03,0x11,0xd6,0xaf,0x30,0xf4,0x2c,0x77,0xb2,0x7d,0xbb,0x3f,0x29,0x28,0x57,0x22,0xd6,0x92,0x8b];
 function fwUnpack(enc,log){
  const body=enc.slice(0,-2),crcGot=enc[enc.length-2]|(enc[enc.length-1]<<8);
- if(qsCrc(body)!==crcGot)log('⚠️ 固件 CRC 校验未通过，可能不是可刷的 packed .bin，请确认文件');
+ if(qsCrc(body)!==crcGot)log('⚠️ 这个文件校验没通过，可能不是能直接刷的固件包（比如选错了文件，或是压缩包没解压）。请确认选的是机型页面下载的 .bin 固件。');
  const dec=new Uint8Array(body);for(let i=0;i<dec.length;i++)dec[i]^=FW_XOR[i%128];
  const version=dec.slice(0x2000,0x2010);
  const out=new Uint8Array(dec.length-16);
@@ -629,7 +634,7 @@ function fwUnpack(enc,log){
  return{fw:out,version};
 }
 async function qsFlash(fw,version,log,prog){
- if(fw.length>0xefff)throw '固件太大（>'+0xefff+' 字节），中止';
+ if(fw.length>0xefff)throw '❌ 这个固件看起来选错了：文件比 K5/K6 老版能刷的固件大很多，可能是别的机型（比如 K10 Pro、TK11）的官方固件。已中止，没有写入任何数据，机器没事。请到左侧你的机型页面，下载对应机型的固件再刷。';
  log('等待机器进入刷机模式（按住 PTT 开机，手电筒常亮）…');
  const ready=await qsWait(0x18,15000);
  const bl=new TextDecoder().decode(ready.slice(0x14,0x14+7));
@@ -637,7 +642,7 @@ async function qsFlash(fw,version,log,prog){
  await qsSend(new Uint8Array([0x30,0x05,0x10,0x00,...version]));
  const resp=await qsWait(0x18,5000);
  if(version[0]!==0x2a&&resp[0x14]!==version[0])
-   throw '版本不匹配：机器要求版本头 '+String.fromCharCode(resp[0x14])+'，固件是 '+String.fromCharCode(version[0])+'，已中止（防刷错变砖）';
+   throw '❌ 固件和机器对不上：这台机器要的是「'+String.fromCharCode(resp[0x14])+'」开头的固件，你选的是「'+String.fromCharCode(version[0])+'」开头的，应该是选错机型/版本的固件了。已中止，没有写入，机器没事。请到左侧你的机型页面核对硬件版本，重新下载对应固件。';
  log('版本校验通过，开始刷写…');
  const finalAddr=(fw.length+0xff)&~0xff;
  for(let i=0;i<fw.length;i+=0x100){
@@ -652,7 +657,7 @@ async function qsFlash(fw,version,log,prog){
  log('✅ 刷写完成，机器将自动重启');
 }
 async function qsFlash2(img,log,prog){
- if(img.length>0x1d000)throw '固件太大（'+img.length+' 字节），中止';
+ if(img.length>0x1d000)throw '❌ 这个固件看起来选错了：文件比 K1/V3 能刷的固件大很多，可能是别的机型的固件。已中止，没有写入任何数据，机器没事。请到左侧你的机型页面，下载对应机型的固件再刷。';
  log('等待机器进入 DFU 模式（关机后按住 PTT 开机，屏幕不亮）…');
  let bl='';
  for(let i=0;i<5;i++){const r=await qsWait(0x18,15000);
