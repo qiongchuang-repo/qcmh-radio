@@ -308,8 +308,8 @@ const DATA=[
   fw:[
    ["⬇ LOSEHU133H 中文固件（推荐）","512KB 扩容版专用，中文信道/频谱/卫星，点开直接下载","https://github.com/losehu/uv-k5-firmware-custom/releases/download/0.13.3/LOSEHU133H.bin"],
    ["⬇ LOSEHU133HS","512KB + SI4732 收音改装版才用这个","https://github.com/losehu/uv-k5-firmware-custom/releases/download/0.13.3/LOSEHU133HS.bin"],
-   ["⬇ LOSEHU 多普勒版 DPL0.3","卫星多普勒频移自动补偿（无 DS3231 时钟模块）","https://github.com/losehu/uv-k5-firmware-custom/releases/download/DPL0.3/LOSEHU03D.bin"],
-   ["⬇ LOSEHU 多普勒版 RD","带 DS3231 时钟模块的卫星版","https://github.com/losehu/uv-k5-firmware-custom/releases/download/DPL0.3/LOSEHU03RD.bin"],
+   ["⬇ LOSEHU 多普勒版 DPL0.3","⚠️ 独立卫星固件：刷完只有卫星界面、没有正常信道通信，日常通联别刷这个，要通信刷上面的 LOSEHU133H（无 DS3231 时钟模块）","https://github.com/losehu/uv-k5-firmware-custom/releases/download/DPL0.3/LOSEHU03D.bin"],
+   ["⬇ LOSEHU 多普勒版 RD","⚠️ 独立卫星固件（带 DS3231 时钟模块）：开机就是选卫星界面，没有正常信道通信，站长实机试过；日常通联刷上面的 LOSEHU133H","https://github.com/losehu/uv-k5-firmware-custom/releases/download/DPL0.3/LOSEHU03RD.bin"],
    ["⬇ F4HWN v4.3 广播版","英文全功能固件（不用扩容内存），带 FM 广播","https://github.com/armel/uv-k5-firmware-custom/releases/download/v4.3/f4hwn.broadcast.packed.v4.3.bin"],
    ["⬇ F4HWN v4.3 频谱版","英文固件，带频谱瀑布图，无 FM 广播","https://github.com/armel/uv-k5-firmware-custom/releases/download/v4.3/f4hwn.bandscope.packed.v4.3.bin"],
    ["⬇ egzumer v0.22","经典英文入门固件，菜单简单","https://github.com/egzumer/uv-k5-firmware-custom/releases/download/v0.22/egzumer_v0.22.packed.bin"],
@@ -451,7 +451,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.1</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a>`;
  $("#nav").innerHTML=h;
 }
 
@@ -471,6 +471,13 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.9.1",date:"2026-12-17",title:"多普勒固件警告 · Linux 刷机 FAQ",items:[
+  "LOSEHU 多普勒版 DPL/RD 标注警告：这是独立卫星固件，刷完只有卫星界面、没有正常信道通信（站长实机试过），日常通联请刷 LOSEHU133H",
+  "FAQ 新增 Linux 刷机三坑：火狐不支持 Web Serial 要用 Chromium、串口 dialout 权限、选文件没反应就拖拽文件到按钮上",
+ ],itemsEn:[
+  "LOSEHU Doppler DPL/RD now labelled: standalone satellite firmware with no normal channel comms; use LOSEHU133H for daily use",
+  "FAQ: Linux flashing pitfalls (Firefox lacks Web Serial, dialout permission, drag-and-drop file picker)",
+ ]},
  {v:"v1.9",date:"2026-12-17",title:"固件选择按机型筛选",items:[
   "固件选择下载改为先选机型、只显示该机型固件，不用一直往下翻",
  ],itemsEn:[
@@ -598,6 +605,8 @@ const FAQ=[
   "Which firmware version should I pick?","Match the hardware first: older Quansheng K-series use DP32G030, newer V3/K1 use PY32F071 — firmware is not interchangeable and the wrong one bricks the radio. LOSEHU suffixes: none = stock EEPROM, K = 2Mbit expanded, H = 4Mbit (512KB) expanded, HS = 4Mbit + SI4732 mod. Each model page lists the matching firmware."],
  ["备份文件怎么恢复？","进「备份 / 还原」模块，下方还原区选对类型（全局/配置/校准，文件大小必须对应：8192/7680/512 字节），选备份 .bin 文件点开始恢复，写完机器自动重启。一键全量备份的 zip 解压后，里面三个 .bin 分别对应三种类型。",
   "How do I restore a backup file?","Open Backup / Restore, pick the matching type in the restore section (full/config/calibration — file sizes must match: 8192/7680/512 bytes), choose the backup .bin and start; the radio reboots when done. In the one-click full-backup zip, the three .bin files correspond to the three types."],
+ ["Linux 电脑刷机要注意什么？","三点：① 火狐不支持 Web Serial，用 Chromium / Chrome / Edge。② 串口没权限：终端敲 groups 看有没有 dialout，没有就敲 sudo usermod -aG dialout 你的用户名，然后注销重新登录再连。③ 点 Choose File 选了 .bin 却没显示文件名时，把文件从文件管理器直接拖到 Choose File 按钮上松手。另外：刷机模式（手电筒常亮）下右上角「连接机器」没响应是正常的，刷固件直接进左侧「固件升级」模块选文件写入；备份和信道要在正常开机时连。",
+  "Flashing from Linux — what to watch?","Three things: 1) Firefox has no Web Serial — use Chromium / Chrome / Edge. 2) Serial permission: run groups in a terminal; if dialout is missing, run sudo usermod -aG dialout YOUR_USERNAME, then log out and back in. 3) If picking a .bin shows no filename, drag the file from your file manager onto the Choose File button. Also: in flash mode (steady torch) the top-right Connect button not responding is normal — flash via the Firmware Upgrade module; backup/channels need normal power-on."],
 ];
 function openFaq(){
  curNav="faq";renderNav();trackVisit('faq');
