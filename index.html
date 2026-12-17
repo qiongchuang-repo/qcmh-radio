@@ -472,7 +472,7 @@ function renderList(){
 }
 const CHANGELOG=[
  {v:"v1.9.3",date:"2026-12-18",title:"连接失败自动释放串口",items:[
-  "连接机器无响应时自动重试一次，仍失败就自动释放串口——以前失败后串口被占住，再点连接反而变成断开，越试越乱；现在每次点连接都是干净重试",
+  "连接机器无响应时等满 5 秒再自动重试一次，仍失败就自动释放串口——以前失败后串口被占住，再点连接反而变成断开，越试越乱；现在每次点连接都是干净重试",
   "连接失败提示写清排查顺序：机器正常开机（不是刷机模式）→ 写频线插到底 → 浏览器弹窗选对串口",
  ],itemsEn:[
   "Failed connections now retry once and release the serial port, so every Connect tap is a clean retry",
@@ -756,7 +756,7 @@ async function qsHello(log){
  for(let attempt=0;attempt<2;attempt++){
   try{
    await qsSend(new Uint8Array([0x14,0x05,0x04,0x00,0xff,0xff,0xff,0xff]));
-   const r=await qsWait(0x15);
+   const r=await qsWait(0x15,5000);
    const v=new TextDecoder().decode(r.slice(4,20)).split('\0')[0];
    log('已连接，机器固件版本：'+v);return v;
   }catch(e){ if(attempt===0){log('机器没回应，再试一次…');await new Promise(r=>setTimeout(r,600));} }
