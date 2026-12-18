@@ -451,7 +451,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.4</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.5</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
  $("#nav").innerHTML=h;
 }
 
@@ -471,6 +471,9 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.9.5",date:"2026-12-18",title:"六合字库站内一键写入",items:[
+  "中文字库模块新增六合专用一键写入：字库写到 EEPROM 0x2000 并回读校验，不用再去别处刷；LOSEHU 字库方式不变"
+ ]},
  {v:"v1.9.4",date:"2026-12-18",title:"已连接时基本信息自动刷新",items:[
   "右上角连接成功后，进「连接 / 基本信息」模块会自动显示机器与固件信息，不用再点一遍连接；按钮改为「刷新基本信息」"
  ]},
@@ -779,7 +782,7 @@ async function qsEeWrite(addr,data){
  pkt.set([0x1d,0x05,(8+data.length)&0xff,(8+data.length)>>8,addr&0xff,addr>>8,data.length,0x01,0xff,0xff,0xff,0xff]);
  pkt.set(data,12);
  await qsSend(pkt);
- await qsWait(0x1e);
+ await qsWait(0x1e,8000);
 }
 const FW_XOR=[0x47,0x22,0xc0,0x52,0x5d,0x57,0x48,0x94,0xb1,0x60,0x60,0xdb,0x6f,0xe3,0x4c,0x7c,0xd8,0x4a,0xd6,0x8b,0x30,0xec,0x25,0xe0,0x4c,0xd9,0x00,0x7f,0xbf,0xe3,0x54,0x05,0xe9,0x3a,0x97,0x6b,0xb0,0x6e,0x0c,0xfb,0xb1,0x1a,0xe2,0xc9,0xc1,0x56,0x47,0xe9,0xba,0xf1,0x42,0xb6,0x67,0x5f,0x0f,0x96,0xf7,0xc9,0x3c,0x84,0x1b,0x26,0xe1,0x4e,0x3b,0x6f,0x66,0xe6,0xa0,0x6a,0xb0,0xbf,0xc6,0xa5,0x70,0x3a,0xba,0x18,0x9e,0x27,0x1a,0x53,0x5b,0x71,0xb1,0x94,0x1e,0x18,0xf2,0xd6,0x81,0x02,0x22,0xfd,0x5a,0x28,0x91,0xdb,0xba,0x5d,0x64,0xc6,0xfe,0x86,0x83,0x9c,0x50,0x1c,0x73,0x03,0x11,0xd6,0xaf,0x30,0xf4,0x2c,0x77,0xb2,0x7d,0xbb,0x3f,0x29,0x28,0x57,0x22,0xd6,0x92,0x8b];
 function fwUnpack(enc,log){
@@ -1621,6 +1624,8 @@ function setImport(){const{log}=modLog('set');pickImport('setImpFile',text=>{
 // --- 中文字库/检索 ---
 function fontHtml(){return modPanel('font',`<p class="note">LOSEHU 扩容版（K 后缀 2Mbit / H 后缀 4Mbit）刷完固件后写入，只需一次。点下方一键写入，网站自动取字库+拼音检索并写入，不用下载到电脑。写入约几分钟，期间不要拔线。</p>
  ${row(`<button class="btn" onclick="fontAuto()">⚡ 一键写入字库+拼音检索</button>`)}
+ <p class="note">六合固件专用：刷完六合后中文菜单是空白的，点下面一键写入六合字库（4376 字节，写到 EEPROM 0x2000），重启后中文菜单显示。只适用于六合固件，别用在 LOSEHU 上。</p>
+ ${row(`<button class="btn" onclick="fontLiuhe()">⚡ 一键写入六合字库</button>`)}
  <p class="note">手动方式（备用）：下载两个文件后分别选文件写入。</p>
  <div class="fw"><div><div class="t">字库 new_font_k.bin（简体，K/H 通用新版）</div><div class="d">114048 字节 · 来源 silenty4ng/k5web 开源仓库</div></div>
  <a class="btn ghost" href="https://raw.githubusercontent.com/silenty4ng/k5web/master/public/new_font_k.bin" download>下载</a></div>
@@ -1643,6 +1648,19 @@ async function fontAuto(){if(fontBusy)return;fontBusy=true;const{log,prog}=modLo
    for(let i=0;i<data.length;i+=64){await qsEeWriteExt(addr+i,data.subarray(i,i+64));done+=Math.min(64,data.length-i);
     if(i%6400===0){const pc=Math.round(done/total*100);prog(pc);log(name+'写入中，总进度 '+pc+'%（别拔线）')}}}
   prog(100);log('✅ 字库+拼音检索全部写入完成，重启机器后中文显示/检索生效');
+ }catch(e){log('❌ '+e)}finally{fontBusy=false;await qsClose();}}
+async function fontLiuhe(){if(fontBusy)return;fontBusy=true;const{log,prog}=modLog('font');
+ try{
+  if(!confirm('一键写入六合字库？机器必须是六合固件（K6 512KB 扩容版），写入期间不要拔线。'))return;
+  log('正在取六合字库文件…');
+  const data=new Uint8Array(await(await fetch('https://raw.githubusercontent.com/hyggx/liuhe-firmware/main/tools/cjk_font.bin')).arrayBuffer());
+  if(data.length!==4376)throw '六合字库大小不对（'+data.length+' 字节，应为 4376），已中止，未写入';
+  const pad=data.length%8?8-data.length%8:0;const buf=new Uint8Array(data.length+pad).fill(0xff);buf.set(data);
+  await qsConnect(log);const v=await qsHello(log);log('当前固件：'+v);
+  for(let i=0;i<buf.length;i+=128){const chunk=buf.subarray(i,Math.min(i+128,buf.length));await qsEeWrite(0x2000+i,chunk);prog(Math.round((i+chunk.length)/buf.length*100))}
+  log('写入完成，正在回读校验…');
+  for(let i=0;i<buf.length;i+=128){const n=Math.min(128,buf.length-i);const back=await qsEeRead(0x2000+i,n);for(let j=0;j<n;j++)if(back[j]!==buf[i+j])throw '校验不一致（偏移 '+(i+j)+'），请重试写入'}
+  prog(100);log('✅ 六合字库写入并校验通过，重启机器后中文菜单生效');
  }catch(e){log('❌ '+e)}finally{fontBusy=false;await qsClose();}}
 async function fontWrite(addr,inputId){if(fontBusy)return;fontBusy=true;try{await fontWriteInner(addr,inputId)}finally{fontBusy=false}}
 async function fontWriteInner(addr,inputId){const{log,prog}=modLog('font');
