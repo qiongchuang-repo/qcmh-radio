@@ -451,7 +451,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.7</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.8</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
  $("#nav").innerHTML=h;
 }
 
@@ -471,6 +471,9 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.9.8",date:"2026-12-18",title:"六合字库防误操作",items:[
+  "手动写入选到六合字库文件时会提示改用一键写入；六合写入后自动恢复加密模式，不影响后续连接"
+ ]},
  {v:"v1.9.7",date:"2026-12-18",title:"六合字库协议修正",items:[
   "六合字库改用六合官方工具的明文协议写入（握手后不加密、时间戳对齐），修复写入超时"
  ]},
@@ -1675,10 +1678,11 @@ async function fontLiuhe(){if(fontBusy)return;fontBusy=true;const{log,prog}=modL
    await qsSendPlain(new Uint8Array([0x1b,0x05,0x08,0x00,addr&0xff,addr>>8,n,0x00,ts&0xff,(ts>>8)&0xff,(ts>>16)&0xff,(ts>>24)&0xff]));
    const back=(await qsWait(0x1c,8000)).slice(8,8+n);for(let j=0;j<n;j++)if(back[j]!==buf[i+j])throw '校验不一致（偏移 '+(i+j)+'），请重试写入'}
   prog(100);log('✅ 六合字库写入并校验通过，重启机器后中文菜单生效');
- }catch(e){log('❌ '+e)}finally{fontBusy=false;qsPlain=false;await qsForceClose();const st=document.getElementById('connStat');if(st){st.textContent=L('未连接','Not connected');st.style.color='var(--mut)'}const b=document.getElementById('connBtn');if(b)b.textContent=L('🔌 连接机器','🔌 Connect radio');}}
+ }catch(e){log('❌ '+e)}finally{fontBusy=false;try{if(qsPort)await qsSendPlain(new Uint8Array([0x02,0x69,0x00,0x00]))}catch(_){}qsPlain=false;await qsForceClose();const st=document.getElementById('connStat');if(st){st.textContent=L('未连接','Not connected');st.style.color='var(--mut)'}const b=document.getElementById('connBtn');if(b)b.textContent=L('🔌 连接机器','🔌 Connect radio');}}
 async function fontWrite(addr,inputId){if(fontBusy)return;fontBusy=true;try{await fontWriteInner(addr,inputId)}finally{fontBusy=false}}
 async function fontWriteInner(addr,inputId){const{log,prog}=modLog('font');
  const f=document.getElementById(inputId).files[0];if(!f){log('❌ 先选择文件');return}
+ if(f.size===4376){log('❌ 这是六合字库（4376 字节），不要用下面手动写入，点上面橙色的「⚡ 一键写入六合字库」');return}
  if(!confirm('确定把 '+f.name+'（'+f.size+' 字节）写入 0x'+addr.toString(16)+'？机器必须是 LOSEHU 扩容版固件。'))return;
  try{const data=new Uint8Array(await f.arrayBuffer());
   await qsConnect(log);await qsHello(log);
