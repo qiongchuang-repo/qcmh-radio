@@ -377,7 +377,7 @@ const DATA=[
    ["官方原版固件","3.00.xx 系列（官网）","https://en.qsfj.com/products/3002"]],
   boot:["UVMod 自定义","改开机图/频率范围生成固件","https://whosmatt.github.io/uvmod/"]},
  {id:"uv-k10-pro",name:"UV-K10 Pro",desc:"PY32F071 · GPS + Si4732 短波",web:0,
-  steps:"<b>刷机步骤（谨慎）：</b>① 先用固件自带的在线工具（Olafi 在线 Studio / TonTo 说明里的工具）<b>备份配置与校准数据</b>并存好；② 下载选定的固件包并解压核对文件；③ 关机后用 USB-C 线连接电脑，<b>按住 PTT 开机</b>进入 DFU 刷机模式；④ 在固件自带在线工具里选主固件写入，期间不要拔线、不要断电；⑤ 刷完重启后，按固件说明再装中文字库 / App 资源。<br><b>本站说明：</b>本站刷机模块<b>尚未在 UV-K10 Pro 实机验证</b>，不保证可用。优先用固件自带在线工具；确要用本站「固件升级」模块里的 K1/V3 DFU 入口尝试，请先备份校准、核对 Bootloader 版本，并自行承担风险。",
+  steps:"<b>⚠️ 先看线，别连错：UV-K10 Pro 不用 K 头写频线</b>，耳机孔插写频线连不上、会一直超时。它走机身 <b>USB-C 数据线</b>（只能充电的线不行）或蓝牙 App。本站右上角「连接机器」是给 K5/K6/K1/V3 用的，<b>K10 Pro 点了也会超时，别反复试</b>；备份和刷机请用固件自带的在线工具。<br><b>刷机步骤（谨慎）：</b>① 先用固件自带的在线工具（Olafi 在线 Studio / TonTo 说明里的工具）<b>备份配置与校准数据</b>并存好；② 下载选定的固件包并解压核对文件；③ 关机后用 USB-C 线连接电脑，<b>按住 PTT 开机</b>进入 DFU 刷机模式；④ 在固件自带在线工具里选主固件写入，期间不要拔线、不要断电；⑤ 刷完重启后，按固件说明再装中文字库 / App 资源。<br><b>本站说明：</b>本站刷机模块<b>尚未在 UV-K10 Pro 实机验证</b>，不保证可用。优先用固件自带在线工具；确要用本站「固件升级」模块里的 K1/V3 DFU 入口尝试，请先备份校准、核对 Bootloader 版本，并自行承担风险。",
   hw:"UV-K10 Pro 为 PY32F071 主控，带 GPS 与 Si4732 短波接收。注意区分 Bootloader 版本：中文版 BL 8.01.10 / 英文版 BL 8.02.05，刷前先在机器里确认，固件包要与版本对应，别混刷。与 K1/K5 V3 同为 PY32，但机型不同，固件不能直接互刷。",
   fw:[
    ["⬇ TonTo 通透固件 v1.0.4","基于 F4HWN Fusion 的 K10 Pro 社区固件（zip 包，点开直接下载）","https://github.com/iittu/TonTo-uvk10pro/releases/download/v1.0.4/TonTo-v1.0.4-UV-K10-Pro.zip"],
@@ -454,7 +454,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v2.0.1</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v2.0.2</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
  $("#nav").innerHTML=h;
 }
 
@@ -474,6 +474,9 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v2.0.2",date:"2026-12-18",title:"K10 Pro 连接方式提醒",items:[
+  "UV-K10 Pro 页面和 FAQ 写明：不用 K 头写频线，走机身 USB-C 数据线或蓝牙 App；本站右上角「连接机器」对 K10 Pro 无效、点了会超时，别反复试，备份刷机用固件自带工具"
+ ]},
  {v:"v2.0.1",date:"2026-12-18",title:"F4HWN 版本补全",items:[
   "K6 512KB 扩容版页面补上 F4HWN v4.3 基础版、救援版、游戏版下载"
  ]},
@@ -627,7 +630,7 @@ function openChangelog(){
  window.scrollTo(0,0);
 }
 const FAQ=[
- ["连接不上 / 串口选哪个？","用电脑版 Chrome 或 Edge 打开本站（手机浏览器不支持 Web Serial）。写频线插到底，机器正常开机，点右上角「连接机器」，在浏览器弹窗里选写频线对应的 COM 口（不确定就拔插一次，看哪个口出现/消失）。还连不上：换 USB 口、换线、确认机器不是刷机模式（手电筒常亮是刷机模式，正常连接要正常开机）。",
+ ["连接不上 / 串口选哪个？","用电脑版 Chrome 或 Edge 打开本站（手机浏览器不支持 Web Serial）。写频线插到底，机器正常开机，点右上角「连接机器」，在浏览器弹窗里选写频线对应的 COM 口（不确定就拔插一次，看哪个口出现/消失）。还连不上：换 USB 口、换线、确认机器不是刷机模式（手电筒常亮是刷机模式，正常连接要正常开机）。例外：UV-K10 Pro 不用写频线，走机身 USB-C 数据线或蓝牙 App，本站右上角「连接机器」对它无效、点了会超时，请用它固件自带的在线工具。",
   "Can't connect / which serial port?","Use desktop Chrome or Edge (mobile browsers don't support Web Serial). Plug the programming cable in fully, power the radio on normally, tap Connect (top right) and pick the cable's COM port in the browser dialog (unplug/replug to see which port appears). Still stuck: try another USB port or cable, and make sure the radio is not in flash mode (steady flashlight = flash mode; normal connection needs normal power-on)."],
  ["刷一半断了（拔线/断电）怎么救？","别慌，Bootloader 一般没坏就能救：关机（线插好），按住 PTT 开机重新进刷机模式，在「固件升级」里选同一个固件重新刷一遍即可。刷机期间不要拔线、不要断电，笔记本先插电源。",
   "Flash interrupted (cable pulled / power lost) — how to recover?","Don't panic: as long as the bootloader is intact it can be recovered. Power off (cable plugged in), hold PTT while powering on to re-enter flash mode, and flash the same firmware again in Firmware Upgrade. Don't unplug or lose power during flashing; plug laptops into mains first."],
