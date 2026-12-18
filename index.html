@@ -451,7 +451,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.5</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.6</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
  $("#nav").innerHTML=h;
 }
 
@@ -471,6 +471,9 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.9.6",date:"2026-12-18",title:"选文件双击修复",items:[
+  "去掉文件框的 .bin 过滤限制：Linux 上双击选不中固件/备份文件的问题修复，点开直接双击就能选，不用再拖拽；选错文件仍有大小和格式检查拦着"
+ ]},
  {v:"v1.9.5",date:"2026-12-18",title:"六合字库站内一键写入",items:[
   "中文字库模块新增六合专用一键写入：字库写到 EEPROM 0x2000 并回读校验，不用再去别处刷；LOSEHU 字库方式不变"
  ]},
@@ -865,11 +868,11 @@ function toolHtml(mode){
  if(mode==='connect'&&qsPort)setTimeout(()=>{if(document.getElementById('toolLog-connect'))runTool('connect')},50);
  return `<div class="panel"><h3>🛠️ ${L('本站工具','Built-in tool')}</h3>
  <p class="note">${mode==='flash'?L('顺序：先正常开机插线备份 → 关机（线别拔）→ 按住 PTT 开机进刷机模式（手电筒常亮）→ 选固件 .bin 点开始。','Order: back up first with radio on → power off (keep cable in) → hold PTT + power on for flash mode (steady flashlight) → pick firmware .bin and start.'):mode==='flash2'?L('K1/V3 专用：先正常开机备份 → 关机（线别拔）→ 按住 PTT 开机进 DFU 模式（屏幕不亮属正常）→ 选固件 .bin 点开始。刷完别急着拔线，部分固件首次开机要写资源包。','K1/V3 only: back up first → power off (keep cable in) → hold PTT + power on for DFU (blank screen is normal) → pick firmware .bin and start. After flashing keep the cable in; some firmware writes a resource pack on first boot.'):L('机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。','Radio on, cable plugged in fully; after clicking, pick the serial port in the browser dialog.')}</p>
- ${mode==='flash'||mode==='flash2'?'<p style="margin:10px 0"><input type="file" id="fwFile" accept=".bin"></p>':''}
+ ${mode==='flash'||mode==='flash2'?'<p style="margin:10px 0"><input type="file" id="fwFile"></p>':''}
  ${mode==='backup'||mode==='restore'?`<p style="margin:10px 0"><label><input type="radio" name="scope-${mode}" value="all" checked> ${mode==='backup'?L('备份全局（配置+校准 8KB）','Back up full (config+calibration 8KB)'):L('恢复全局（配置+校准 8KB）','Restore full (config+calibration 8KB)')}</label><br>
 <label><input type="radio" name="scope-${mode}" value="config"> ${mode==='backup'?L('备份配置（信道+设置，不含校准）','Back up config (channels+settings, no calibration)'):L('恢复配置（信道+设置，不含校准）','Restore config (channels+settings, no calibration)')}</label><br>
 <label><input type="radio" name="scope-${mode}" value="calib"> ${mode==='backup'?L('备份校准（只校准区，刷完固件常用）','Back up calibration only (common after flashing)'):L('恢复校准（只校准区，刷完固件常用）','Restore calibration only (common after flashing)')}</label></p>`:''}
- ${mode==='restore'?'<p style="margin:10px 0"><input type="file" id="bkFile" accept=".bin"></p>':''}
+ ${mode==='restore'?'<p style="margin:10px 0"><input type="file" id="bkFile"></p>':''}
  <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?(qsPort?L('🔄 刷新基本信息','🔄 Refresh info'):L('🔌 连接机器','🔌 Connect radio')):mode==='backup'?L('💾 开始备份','💾 Start backup'):mode==='restore'?L('♻️ 开始恢复','♻️ Start restore'):L('⬆️ 开始刷机','⬆️ Start flashing')}</button>${mode==='backup'?` <button class="btn" onclick="runFullBackup()">${L('📦 一键全量备份（zip）','📦 One-click full backup (zip)')}</button>`:''}</p>
  ${mode==='backup'?`<p class="note">${L('一键全量备份一次读完 8KB，打包全局+配置+校准三个 .bin 成 zip 下载；上方分档备份可单独备校准等，保留不变。','One-click reads the whole 8KB and downloads a zip with full+config+calibration .bin files; the per-tier options above remain for backing up calibration alone.')}</p>`:''}
  <div style="background:var(--card2);border-radius:8px;height:10px;overflow:hidden"><div id="toolProg-${mode}" style="height:100%;width:0;background:var(--acc);transition:.2s"></div></div>
@@ -1221,7 +1224,7 @@ function parseCsv(text){const rows=[];let row=[],cell='',q=false;
  row.push(cell);if(row.some(c=>c!==''))rows.push(row);return rows}
 function pickImport(id,cb){const inp=document.getElementById(id);inp.onchange=async()=>{
  const f=inp.files[0];inp.value='';if(!f)return;cb(await f.text())};inp.click()}
-const impBtns=(mod)=>`<button class="btn ghost" onclick="${mod}Export()">⬇️ 导出</button><button class="btn ghost" onclick="${mod}Import()">⬆️ 导入</button><input type="file" id="${mod}ImpFile" accept=".xlsx,.csv,.json,.txt" style="display:none">`;
+const impBtns=(mod)=>`<button class="btn ghost" onclick="${mod}Export()">⬇️ 导出</button><button class="btn ghost" onclick="${mod}Import()">⬆️ 导入</button><input type="file" id="${mod}ImpFile" style="display:none">`;
 const dateStr=()=>new Date().toISOString().slice(0,10);
 
 // --- 信道包（公开资料整理，仅供参考，上中继以当地无线电管理机构公示为准）---
@@ -1631,8 +1634,8 @@ function fontHtml(){return modPanel('font',`<p class="note">LOSEHU 扩容版（K
  <a class="btn ghost" href="https://raw.githubusercontent.com/silenty4ng/k5web/master/public/new_font_k.bin" download>下载</a></div>
  <div class="fw"><div><div class="t">拼音检索 pinyin_plus.bin</div><div class="d">41760 字节 · 中文信道名拼音输入/检索</div></div>
  <a class="btn ghost" href="https://raw.githubusercontent.com/silenty4ng/k5web/master/public/pinyin_plus.bin" download>下载</a></div>
- ${row(`<span>① 字库文件</span><input type="file" id="fontFile" accept=".bin"><button class="btn" onclick="fontWrite(0x2480,'fontFile')">写入字库</button>`)}
- ${row(`<span>② 检索文件</span><input type="file" id="pyFile" accept=".bin"><button class="btn" onclick="fontWrite(0x20000,'pyFile')">写入检索</button>`)}`)}
+ ${row(`<span>① 字库文件</span><input type="file" id="fontFile"><button class="btn" onclick="fontWrite(0x2480,'fontFile')">写入字库</button>`)}
+ ${row(`<span>② 检索文件</span><input type="file" id="pyFile"><button class="btn" onclick="fontWrite(0x20000,'pyFile')">写入检索</button>`)}`)}
 let fontBusy=false;
 async function fontAuto(){if(fontBusy)return;fontBusy=true;const{log,prog}=modLog('font');
  try{
