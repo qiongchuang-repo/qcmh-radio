@@ -451,7 +451,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.3</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.4</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
  $("#nav").innerHTML=h;
 }
 
@@ -471,6 +471,9 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.9.4",date:"2026-12-18",title:"已连接时基本信息自动刷新",items:[
+  "右上角连接成功后，进「连接 / 基本信息」模块会自动显示机器与固件信息，不用再点一遍连接；按钮改为「刷新基本信息」"
+ ]},
  {v:"v1.9.3",date:"2026-12-18",title:"连接失败自动释放串口",items:[
   "连接机器无响应时等满 5 秒再自动重试一次，仍失败就自动释放串口——以前失败后串口被占住，再点连接反而变成断开，越试越乱；现在每次点连接都是干净重试",
   "连接失败提示写清排查顺序：机器正常开机（不是刷机模式）→ 写频线插到底 → 浏览器弹窗选对串口",
@@ -709,7 +712,7 @@ function qsXor(d){const o=new Uint8Array(d);for(let i=0;i<o.length;i++)o[i]^=QS_
 function qsCrc(d){let crc=0;for(const b of d){crc^=b<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);crc&=0xffff}return crc}
 function qsPacket(data){const crc=qsCrc(data);const body=qsXor(new Uint8Array([...data,crc&0xff,crc>>8]));
  return new Uint8Array([0xab,0xcd,data.length&0xff,data.length>>8,...body,0xdc,0xba])}
-let qsPort=null,qsReader=null,qsBuf=new Uint8Array(),qsWaiters=[];
+let qsPort=null,qsReader=null,qsBuf=new Uint8Array(),qsWaiters=[],qsVersion='';
 async function qsConnect(log){
  if(qsPort){log('已连接（复用现有连接）');return}
  if(!('serial' in navigator))throw '此浏览器不支持 Web Serial，请用电脑版 Chrome / Edge';
@@ -744,14 +747,14 @@ async function globalConnect(){
  if(qsPort){await qsDisconnect();return}
  const st=document.getElementById('connStat');st.textContent=L('连接中…','Connecting…');
  const log=m=>{st.textContent=m};
- try{await qsConnect(()=>{});const v=await qsHello(()=>{});
+ try{await qsConnect(()=>{});const v=await qsHello(()=>{});qsVersion=v;
   st.textContent=L('✅ 已连接 ','✅ Connected ')+v;st.style.color='var(--ok)';document.getElementById('connBtn').textContent=L('⏏️ 断开连接','⏏️ Disconnect');
-  fetch('/api/log',{method:'POST',body:'[global-connect] 已连接 '+v});
+  fetch('/api/log',{method:'POST',body:'[global-connect] 已连接 '+v});if(document.getElementById('toolLog-connect'))runTool('connect');
  }catch(e){st.textContent=L('❌ 无响应，检查开机/写频线','❌ No response — check power/cable');st.style.color='#ff7b7b';
   fetch('/api/log',{method:'POST',body:'[global-connect] 失败 '+e});}
 }
-async function qsDisconnect(){try{await qsReader.cancel()}catch(e){}try{await qsPort.close()}catch(e){}qsPort=null;const st=document.getElementById('connStat');if(st){st.textContent=L('未连接','Not connected');st.style.color='var(--mut)'}const b=document.getElementById('connBtn');if(b)b.textContent=L('🔌 连接机器','🔌 Connect radio');alert(L('已断开连接','Disconnected'))}
-async function qsForceClose(){try{await qsReader.cancel()}catch(e){}try{await qsPort.close()}catch(e){}qsPort=null;qsReader=null;qsBuf=new Uint8Array();qsWaiters=[]}
+async function qsDisconnect(){try{await qsReader.cancel()}catch(e){}try{await qsPort.close()}catch(e){}qsPort=null;qsVersion='';const st=document.getElementById('connStat');if(st){st.textContent=L('未连接','Not connected');st.style.color='var(--mut)'}const b=document.getElementById('connBtn');if(b)b.textContent=L('🔌 连接机器','🔌 Connect radio');alert(L('已断开连接','Disconnected'))}
+async function qsForceClose(){try{await qsReader.cancel()}catch(e){}try{await qsPort.close()}catch(e){}qsPort=null;qsReader=null;qsVersion='';qsBuf=new Uint8Array();qsWaiters=[]}
 async function qsHello(log){
  for(let attempt=0;attempt<2;attempt++){
   try{
@@ -856,6 +859,7 @@ async function qsFlash2(img,log,prog,vstr){
  log('✅ 刷写完成，机器将自动重启（首次开机写资源包时别拔线）');
 }
 function toolHtml(mode){
+ if(mode==='connect'&&qsPort)setTimeout(()=>{if(document.getElementById('toolLog-connect'))runTool('connect')},50);
  return `<div class="panel"><h3>🛠️ ${L('本站工具','Built-in tool')}</h3>
  <p class="note">${mode==='flash'?L('顺序：先正常开机插线备份 → 关机（线别拔）→ 按住 PTT 开机进刷机模式（手电筒常亮）→ 选固件 .bin 点开始。','Order: back up first with radio on → power off (keep cable in) → hold PTT + power on for flash mode (steady flashlight) → pick firmware .bin and start.'):mode==='flash2'?L('K1/V3 专用：先正常开机备份 → 关机（线别拔）→ 按住 PTT 开机进 DFU 模式（屏幕不亮属正常）→ 选固件 .bin 点开始。刷完别急着拔线，部分固件首次开机要写资源包。','K1/V3 only: back up first → power off (keep cable in) → hold PTT + power on for DFU (blank screen is normal) → pick firmware .bin and start. After flashing keep the cable in; some firmware writes a resource pack on first boot.'):L('机器正常开机、插好写频线（插到底），点按钮后在浏览器弹窗里选串口。','Radio on, cable plugged in fully; after clicking, pick the serial port in the browser dialog.')}</p>
  ${mode==='flash'||mode==='flash2'?'<p style="margin:10px 0"><input type="file" id="fwFile" accept=".bin"></p>':''}
@@ -863,7 +867,7 @@ function toolHtml(mode){
 <label><input type="radio" name="scope-${mode}" value="config"> ${mode==='backup'?L('备份配置（信道+设置，不含校准）','Back up config (channels+settings, no calibration)'):L('恢复配置（信道+设置，不含校准）','Restore config (channels+settings, no calibration)')}</label><br>
 <label><input type="radio" name="scope-${mode}" value="calib"> ${mode==='backup'?L('备份校准（只校准区，刷完固件常用）','Back up calibration only (common after flashing)'):L('恢复校准（只校准区，刷完固件常用）','Restore calibration only (common after flashing)')}</label></p>`:''}
  ${mode==='restore'?'<p style="margin:10px 0"><input type="file" id="bkFile" accept=".bin"></p>':''}
- <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?L('🔌 连接机器','🔌 Connect radio'):mode==='backup'?L('💾 开始备份','💾 Start backup'):mode==='restore'?L('♻️ 开始恢复','♻️ Start restore'):L('⬆️ 开始刷机','⬆️ Start flashing')}</button>${mode==='backup'?` <button class="btn" onclick="runFullBackup()">${L('📦 一键全量备份（zip）','📦 One-click full backup (zip)')}</button>`:''}</p>
+ <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?(qsPort?L('🔄 刷新基本信息','🔄 Refresh info'):L('🔌 连接机器','🔌 Connect radio')):mode==='backup'?L('💾 开始备份','💾 Start backup'):mode==='restore'?L('♻️ 开始恢复','♻️ Start restore'):L('⬆️ 开始刷机','⬆️ Start flashing')}</button>${mode==='backup'?` <button class="btn" onclick="runFullBackup()">${L('📦 一键全量备份（zip）','📦 One-click full backup (zip)')}</button>`:''}</p>
  ${mode==='backup'?`<p class="note">${L('一键全量备份一次读完 8KB，打包全局+配置+校准三个 .bin 成 zip 下载；上方分档备份可单独备校准等，保留不变。','One-click reads the whole 8KB and downloads a zip with full+config+calibration .bin files; the per-tier options above remain for backing up calibration alone.')}</p>`:''}
  <div style="background:var(--card2);border-radius:8px;height:10px;overflow:hidden"><div id="toolProg-${mode}" style="height:100%;width:0;background:var(--acc);transition:.2s"></div></div>
  <pre id="toolLog-${mode}" style="white-space:pre-wrap;color:var(--mut);font-size:13px;margin-top:10px;min-height:40px"></pre></div>`;
@@ -876,7 +880,7 @@ async function runTool(mode){
  try{
   await qsConnect(log);
   if(mode==='connect'){
-   const v=await qsHello(log);
+   const v=await qsHello(log);qsVersion=v;
    let model='泉盛 K5/K6 系列（具体型号协议里不报，靠固件版本推断）',mem='未知';
    const m=v.match(/LOSEHU\d+(HS|H|EK|K|E)?/i);
    if(m){const suf=(m[1]||'').toUpperCase();
