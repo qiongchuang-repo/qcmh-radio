@@ -312,6 +312,9 @@ const DATA=[
    ["⬇ LOSEHU 多普勒版 RD","⚠️ 独立卫星固件（带 DS3231 时钟模块）：开机就是选卫星界面，没有正常信道通信，站长实机试过；日常通联刷上面的 LOSEHU133H","https://github.com/losehu/uv-k5-firmware-custom/releases/download/DPL0.3/LOSEHU03RD.bin"],
    ["⬇ F4HWN v4.3 广播版","英文全功能固件（不用扩容内存），带 FM 广播","https://github.com/armel/uv-k5-firmware-custom/releases/download/v4.3/f4hwn.broadcast.packed.v4.3.bin"],
    ["⬇ F4HWN v4.3 频谱版","英文固件，带频谱瀑布图，无 FM 广播","https://github.com/armel/uv-k5-firmware-custom/releases/download/v4.3/f4hwn.bandscope.packed.v4.3.bin"],
+   ["⬇ F4HWN v4.3 基础版","频谱+广播都有，砍掉部分小功能","https://github.com/armel/uv-k5-firmware-custom/releases/download/v4.3/f4hwn.basic.packed.v4.3.bin"],
+   ["⬇ F4HWN v4.3 救援版","救援/应急取向，无频谱无广播","https://github.com/armel/uv-k5-firmware-custom/releases/download/v4.3/f4hwn.rescueops.packed.v4.3.bin"],
+   ["⬇ F4HWN v4.3 游戏版","带打砖块小游戏 + FM 广播","https://github.com/armel/uv-k5-firmware-custom/releases/download/v4.3/f4hwn.game.packed.v4.3.bin"],
    ["⬇ egzumer v0.22","经典英文入门固件，菜单简单","https://github.com/egzumer/uv-k5-firmware-custom/releases/download/v0.22/egzumer_v0.22.packed.bin"],
    ["⬇ VUURWERK v1.5.1","egzumer 的新分支（英文）：频谱找信号、发射压缩，2026 年还在更新","https://github.com/Tokeloshe/vuurwerk-firmware/releases/download/v1.5.1/vuurwerk-v1.5.1.packed.bin"],
    ["DTrac 卫星定制固件","配合 DTrac APP 实时同步卫星多普勒，官网下载（认准 DP32 版）","https://dtrac.cn/"],
@@ -451,7 +454,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v2.0.0</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v2.0.1</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
  $("#nav").innerHTML=h;
 }
 
@@ -471,6 +474,9 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v2.0.1",date:"2026-12-18",title:"F4HWN 版本补全",items:[
+  "K6 512KB 扩容版页面补上 F4HWN v4.3 基础版、救援版、游戏版下载"
+ ]},
  {v:"v2.0.0",date:"2026-12-18",title:"六合字库写入修正",items:[
   "六合字库改回加密协议小块写入（32 字节一块、时间戳对齐），修复明文握手无响应"
  ]},
