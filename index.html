@@ -451,7 +451,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.6</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v1.9.7</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
  $("#nav").innerHTML=h;
 }
 
@@ -471,6 +471,9 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v1.9.7",date:"2026-12-18",title:"六合字库协议修正",items:[
+  "六合字库改用六合官方工具的明文协议写入（握手后不加密、时间戳对齐），修复写入超时"
+ ]},
  {v:"v1.9.6",date:"2026-12-18",title:"选文件双击修复",items:[
   "去掉文件框的 .bin 过滤限制：Linux 上双击选不中固件/备份文件的问题修复，点开直接双击就能选，不用再拖拽；选错文件仍有大小和格式检查拦着"
  ]},
@@ -718,7 +721,7 @@ function qsXor(d){const o=new Uint8Array(d);for(let i=0;i<o.length;i++)o[i]^=QS_
 function qsCrc(d){let crc=0;for(const b of d){crc^=b<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);crc&=0xffff}return crc}
 function qsPacket(data){const crc=qsCrc(data);const body=qsXor(new Uint8Array([...data,crc&0xff,crc>>8]));
  return new Uint8Array([0xab,0xcd,data.length&0xff,data.length>>8,...body,0xdc,0xba])}
-let qsPort=null,qsReader=null,qsBuf=new Uint8Array(),qsWaiters=[],qsVersion='';
+let qsPort=null,qsReader=null,qsBuf=new Uint8Array(),qsWaiters=[],qsVersion='',qsPlain=false;
 async function qsConnect(log){
  if(qsPort){log('已连接（复用现有连接）');return}
  if(!('serial' in navigator))throw '此浏览器不支持 Web Serial，请用电脑版 Chrome / Edge';
@@ -739,7 +742,7 @@ function qsPump(){
   if(qsBuf.length<total)return;
   const pkt=qsBuf.slice(0,total);qsBuf=qsBuf.slice(total);
   if(pkt[len+6]!==0xdc||pkt[len+7]!==0xba)continue;
-  const data=qsXor(pkt.slice(4,4+len+2)).slice(0,len);
+  const data=qsPlain?pkt.slice(4,4+len):qsXor(pkt.slice(4,4+len+2)).slice(0,len);
   const i=qsWaiters.findIndex(w=>w.cmd===data[0]);
   if(i>=0){const w=qsWaiters.splice(i,1)[0];clearTimeout(w.t);w.res(data)}
  }
@@ -748,6 +751,7 @@ function qsWait(cmd,timeout=3000){return new Promise((res,rej)=>{
  const w={cmd,res,t:setTimeout(()=>{qsWaiters=qsWaiters.filter(x=>x!==w);rej('等待机器响应超时（检查是否开机/刷机模式、写频线是否插到底）')},timeout)};
  qsWaiters.push(w);qsPump();})}
 async function qsSend(data){const w=qsPort.writable.getWriter();await w.write(qsPacket(data));w.releaseLock()}
+async function qsSendPlain(data){const crc=qsCrc(data);const pkt=new Uint8Array([0xab,0xcd,data.length&0xff,data.length>>8,...data,crc&0xff,crc>>8,0xdc,0xba]);const w=qsPort.writable.getWriter();await w.write(pkt);w.releaseLock()}
 async function qsClose(){/* 保持连接，跨模块复用；点「断开连接」才真正关闭 */}
 async function globalConnect(){
  if(qsPort){await qsDisconnect();return}
@@ -1659,12 +1663,19 @@ async function fontLiuhe(){if(fontBusy)return;fontBusy=true;const{log,prog}=modL
   const data=new Uint8Array(await(await fetch('https://raw.githubusercontent.com/hyggx/liuhe-firmware/main/tools/cjk_font.bin')).arrayBuffer());
   if(data.length!==4376)throw '六合字库大小不对（'+data.length+' 字节，应为 4376），已中止，未写入';
   const pad=data.length%8?8-data.length%8:0;const buf=new Uint8Array(data.length+pad).fill(0xff);buf.set(data);
-  await qsConnect(log);const v=await qsHello(log);log('当前固件：'+v);
-  for(let i=0;i<buf.length;i+=128){const chunk=buf.subarray(i,Math.min(i+128,buf.length));await qsEeWrite(0x2000+i,chunk);prog(Math.round((i+chunk.length)/buf.length*100))}
+  await qsConnect(log);
+  const ts=Math.floor(Date.now()/1000)>>>0;qsPlain=true;
+  await qsSendPlain(new Uint8Array([0x14,0x05,0x04,0x00,ts&0xff,(ts>>8)&0xff,(ts>>16)&0xff,(ts>>24)&0xff]));
+  const hr=await qsWait(0x15,5000);const v=new TextDecoder().decode(hr.slice(4,20)).split('\0')[0];log('当前固件：'+v);
+  for(let i=0;i<buf.length;i+=128){const chunk=buf.subarray(i,Math.min(i+128,buf.length));const addr=0x2000+i;
+   const pkt=new Uint8Array(12+chunk.length);pkt.set([0x1d,0x05,(8+chunk.length)&0xff,(8+chunk.length)>>8,addr&0xff,addr>>8,chunk.length,0x00,ts&0xff,(ts>>8)&0xff,(ts>>16)&0xff,(ts>>24)&0xff]);pkt.set(chunk,12);
+   await qsSendPlain(pkt);await qsWait(0x1e,8000);prog(Math.round((i+chunk.length)/buf.length*100))}
   log('写入完成，正在回读校验…');
-  for(let i=0;i<buf.length;i+=128){const n=Math.min(128,buf.length-i);const back=await qsEeRead(0x2000+i,n);for(let j=0;j<n;j++)if(back[j]!==buf[i+j])throw '校验不一致（偏移 '+(i+j)+'），请重试写入'}
+  for(let i=0;i<buf.length;i+=128){const n=Math.min(128,buf.length-i);const addr=0x2000+i;
+   await qsSendPlain(new Uint8Array([0x1b,0x05,0x08,0x00,addr&0xff,addr>>8,n,0x00,ts&0xff,(ts>>8)&0xff,(ts>>16)&0xff,(ts>>24)&0xff]));
+   const back=(await qsWait(0x1c,8000)).slice(8,8+n);for(let j=0;j<n;j++)if(back[j]!==buf[i+j])throw '校验不一致（偏移 '+(i+j)+'），请重试写入'}
   prog(100);log('✅ 六合字库写入并校验通过，重启机器后中文菜单生效');
- }catch(e){log('❌ '+e)}finally{fontBusy=false;await qsClose();}}
+ }catch(e){log('❌ '+e)}finally{fontBusy=false;qsPlain=false;await qsForceClose();const st=document.getElementById('connStat');if(st){st.textContent=L('未连接','Not connected');st.style.color='var(--mut)'}const b=document.getElementById('connBtn');if(b)b.textContent=L('🔌 连接机器','🔌 Connect radio');}}
 async function fontWrite(addr,inputId){if(fontBusy)return;fontBusy=true;try{await fontWriteInner(addr,inputId)}finally{fontBusy=false}}
 async function fontWriteInner(addr,inputId){const{log,prog}=modLog('font');
  const f=document.getElementById(inputId).files[0];if(!f){log('❌ 先选择文件');return}
