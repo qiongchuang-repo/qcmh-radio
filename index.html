@@ -278,6 +278,9 @@ const MODULES=[
  ["🛰️","卫星星历写入","一键拉取最新星历，常用卫星勾选写入（DPL 固件）"],
  ["🧪","固件选择下载","按机型整理好的固件直达下载（本站不在线编译）"],
  ["🔁","Bootloader 工具","多固件引导相关工具（进阶）"],
+ ["🗺️","中继地图","地图上找附近中继，距离排序，一键加入信道"],
+ ["🛰️","卫星过境","算空间站/业余卫星过境时间、方向与多普勒频率"],
+ ["🧰","无线电工具箱","天线长度、网格定位、摩尔斯练习、亚音速查"],
 ];
 const MODULES_EN=[
  ["Connect / Info","Power on, plug in the cable, tap Connect (top right) to see radio & firmware info"],
@@ -293,6 +296,9 @@ const MODULES_EN=[
  ["Satellite TLE","Write satellite TLE ephemeris for Doppler firmware"],
  ["Firmware Downloads","Curated direct firmware downloads by model (no online build)"],
  ["Bootloader Tool","Multi-firmware bootloader tools (advanced, read-only here)"],
+ ["Repeater Map","Find nearby repeaters on a map, add to channels"],
+ ["Satellite Passes","ISS / amateur satellite pass times, directions, Doppler"],
+ ["Radio Toolbox","Antenna length, Maidenhead grid, Morse practice, tones"],
 ];
 function modulesHtml(){
  return `<div class="grid">`+MODULES.map((x,i)=>`<div class="model" onclick="openModule(${i})">
@@ -454,7 +460,7 @@ function renderNav(){
  }
  h+=`<div class="nav-sec">${L('功能模块','Tools')}</div>`+MODULES.map((x,i)=>
   `<div class="nav-item ${curNav==='mod'+i?'on':''}" onclick="openModule(${i})">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</div>`).join("");
- h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v2.0.3</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
+ h+=`<div class="nav-sec">${L('关于','About')}</div><div class="nav-item ${curNav==='faq'?'on':''}" onclick="openFaq()">❓ ${L('常见问题 FAQ','FAQ')}</div><div class="nav-item ${curNav==='changelog'?'on':''}" onclick="openChangelog()">📜 ${L('更新日志','Changelog')}<span class="dot">v2.1.0</span></div><a class="nav-item" href="https://v.douyin.com/qCgtjgdLWy0/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">🎵 ${L('抖音反馈','Douyin')}</a><a class="nav-item" href="https://t.me/qiongCz" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">✈️ Telegram @qiongCz</a><div style="text-align:center;padding:10px 8px 4px"><img src="/reward.png" alt="赞赏码" style="width:120px;height:120px;border-radius:8px;background:#fff;padding:4px"><div style="font-size:12px;opacity:.75;margin-top:4px">☕ ${L('请站长喝杯咖啡','Buy me a coffee')}</div></div>`;
  $("#nav").innerHTML=h;
 }
 
@@ -474,6 +480,12 @@ function renderList(){
  $("#list").innerHTML=html||`<p class="note" style="margin-top:20px">${L('没找到这个型号，换个关键词试试。','Model not found — try another keyword.')}</p>`;
 }
 const CHANGELOG=[
+ {v:"v2.1.0",date:"2026-12-26",title:"中继地图 · 卫星过境 · 工具箱上线",items:[
+  "新增「中继地图」：信道包里的中继标在地图上，可定位按距离排序，点选一键加入信道列表，再到信道写入模块填入空位写入机器（位置为城市级示意）",
+  "新增「卫星过境」：选国际空间站或常用业余卫星，填位置算未来 7 天过境时间、升起落下方向、最高仰角和多普勒修正频率，收 SSTV 也能用",
+  "新增「无线电工具箱」：天线长度计算、网格定位互转、摩尔斯电码播放练习、亚音/数字亚音速查",
+  "连接模块新增「刷机前体检」：只读检查固件版本、扩容状态、校准区和信道占用，先体检再刷机",
+  "开机图片增强：输入文字自动排版生成、二维码开机图、预览图上直接点像素涂改"]},
  {v:"v2.0.3",date:"2026-12-19",title:"K10 Pro 页面加固件仓库按钮",items:[
   "UV-K10 Pro 页面最前面加了两个大按钮，分别跳到 TonTo 和 Olafi 的固件仓库，刷机工具和在线 Studio 入口都在里面，不用再往下翻下载列表找"]},
  {v:"v2.0.2",date:"2026-12-18",title:"K10 Pro 连接方式提醒",items:[
@@ -659,7 +671,7 @@ function goHome(){
  curNav="home";renderNav();trackVisit('home');
  $("#main").innerHTML=`<div class="hero"><h1>📻 ${LANG==='en'?'Qiongchuang <span>Radio</span>':'琼窗<span>电台</span>'}</h1>
  <p>${L('左边选品牌型号或功能模块，右边直接操作。泉盛 K 系列支持网页刷机、开机图、信道写入；其他品牌提供固件与软件下载。','Pick a brand/model or a tool on the left and operate on the right. Quansheng K-series supports web flashing, boot images and channel writing; other brands get firmware & software downloads.')}</p>
- <div class="hero-feats"><span>🌐 <b>${L('网页直接刷','Web flashing')}</b> ${L('不用装软件','no installs')}</span><span>🛡️ <b>${L('选错固件拦截','Wrong-firmware guard')}</b></span><span>💾 <b>${L('三档备份','3-tier backup')}</b> ${L('校准不丢','calibration safe')}</span><span>📻 <b>${L('多品牌机型库','Multi-brand')}</b> ${L('教程分机型','per-model guides')}</span><span>🆓 <b>${L('免费','Free')}</b></span></div></div>
+ <div class="hero-feats"><span>🌐 <b>${L('网页直接刷','Web flashing')}</b> ${L('不用装软件','no installs')}</span><span>🛡️ <b>${L('选错固件拦截','Wrong-firmware guard')}</b></span><span>💾 <b>${L('三档备份','3-tier backup')}</b> ${L('校准不丢','calibration safe')}</span><span>📻 <b>${L('多品牌机型库','Multi-brand')}</b> ${L('教程分机型','per-model guides')}</span><span>🗺️ <b>${L('中继地图','Repeater map')}</b></span><span>🛰️ <b>${L('卫星过境','Satellite passes')}</b></span><span>🆓 <b>${L('免费','Free')}</b></span></div></div>
  <div class="panel warn"><h3>⚠️ ${L('刷机前必读','Read before flashing')}</h3>
  <p>${L('刷机有变砖风险，务必<b>先备份配置与校准数据</b>再刷；固件必须和机器的<b>硬件版本</b>对上（泉盛 K 系列分 DP32G030 老版和 PY32F071 新版，刷错直接变砖）。网页刷机需要<b>电脑版 Chrome / Edge</b> + 写频线，手机浏览器刷不了。刷机期间不要拔线、不要断电。','Flashing can brick your radio — <b>back up config & calibration first</b>. Firmware must match your <b>hardware version</b> (Quansheng K-series: DP32G030 older vs PY32F071 newer; wrong firmware = brick). Web flashing needs <b>desktop Chrome / Edge</b> + programming cable; phones cannot flash. Do not unplug or lose power while flashing.')}</p></div>
  <div id="list"></div>
@@ -672,8 +684,8 @@ function openModule(i){
  $("#main").innerHTML=`<div class="panel warn"><h3>⚠️ ${L('操作前先备份','Back up first')}</h3><p>${L('刷固件、写字库、改设置前，先在「备份 / 还原」模块里<b>备份配置与校准数据</b>；操作期间不要拔线、不要断电。','Before flashing, writing fonts or changing settings, <b>back up config & calibration</b> in Backup / Restore. Do not unplug or lose power during operations.')}</p></div>
  <div class="panel"><h3 style="font-size:22px">${x[0]} ${LANG==='en'?MODULES_EN[i][0]:x[1]}</h3><p class="note">${LANG==='en'?MODULES_EN[i][1]:x[2]}</p>
  </div>`+(i===0?toolHtml('connect'):i===1?toolHtml('flash'):i===2?toolHtml('backup')+toolHtml('restore'):i===8?bootHtml():
- i===3?chHtml():i===4?fmHtml():i===5?mdcHtml():i===6?dtmfHtml():i===7?setHtml():i===9?fontHtml():i===10?satHtml():i===11?compileHtml():blHtml());
- window.scrollTo(0,0);if(i===8)bootInit();
+ i===3?chHtml():i===4?fmHtml():i===5?mdcHtml():i===6?dtmfHtml():i===7?setHtml():i===9?fontHtml():i===10?satHtml():i===11?compileHtml():i===12?blHtml():i===13?mapHtml():i===14?passHtml():toolboxHtml());
+ window.scrollTo(0,0);if(i===8)bootInit();if(i===13)mapInit();
 }
 function findModel(id){for(const b of DATA)for(const m of b.models)if(m.id===id)return{brand:b.brand,m}}
 
@@ -900,6 +912,7 @@ function toolHtml(mode){
 <label><input type="radio" name="scope-${mode}" value="calib"> ${mode==='backup'?L('备份校准（只校准区，刷完固件常用）','Back up calibration only (common after flashing)'):L('恢复校准（只校准区，刷完固件常用）','Restore calibration only (common after flashing)')}</label></p>`:''}
  ${mode==='restore'?'<p style="margin:10px 0"><input type="file" id="bkFile"></p>':''}
  <p style="margin:10px 0"><button class="btn" onclick="runTool('${mode}')">${mode==='connect'?(qsPort?L('🔄 刷新基本信息','🔄 Refresh info'):L('🔌 连接机器','🔌 Connect radio')):mode==='backup'?L('💾 开始备份','💾 Start backup'):mode==='restore'?L('♻️ 开始恢复','♻️ Start restore'):L('⬆️ 开始刷机','⬆️ Start flashing')}</button>${mode==='backup'?` <button class="btn" onclick="runFullBackup()">${L('📦 一键全量备份（zip）','📦 One-click full backup (zip)')}</button>`:''}</p>
+ ${mode==='connect'?`<p style="margin:10px 0"><button class="btn" onclick="runHealth()">🩺 刷机前体检（只读检查）</button></p><div id="healthOut"></div>`:''}
  ${mode==='backup'?`<p class="note">${L('一键全量备份一次读完 8KB，打包全局+配置+校准三个 .bin 成 zip 下载；上方分档备份可单独备校准等，保留不变。','One-click reads the whole 8KB and downloads a zip with full+config+calibration .bin files; the per-tier options above remain for backing up calibration alone.')}</p>`:''}
  <div style="background:var(--card2);border-radius:8px;height:10px;overflow:hidden"><div id="toolProg-${mode}" style="height:100%;width:0;background:var(--acc);transition:.2s"></div></div>
  <pre id="toolLog-${mode}" style="white-space:pre-wrap;color:var(--mut);font-size:13px;margin-top:10px;min-height:40px"></pre></div>`;
@@ -1046,13 +1059,20 @@ function bootHtml(){
  <label>上下偏移 <input type="range" id="bootOy" min="-20" max="20" value="0" oninput="bootRender()"> <span id="bootOyV">0</span></label>
  <label>黑白阈值（颗粒度） <input type="range" id="bootTh" min="30" max="230" value="128" oninput="bootRender()"> <span id="bootThV">128</span></label>
  </div>
+ <p style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">文字开机图：
+ <input id="bootText" placeholder="如呼号/名字，可多行" style="flex:1;min-width:160px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit">
+ <button class="btn ghost" onclick="bootTextGen()">生成文字图</button></p>
+ <p style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">二维码开机图：
+ <input id="bootQr" placeholder="如抖音主页链接/微信号" style="flex:1;min-width:160px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit">
+ <button class="btn ghost" onclick="bootQrGen()">生成二维码</button>
+ <label><input type="checkbox" id="bootPixMode"> 像素涂改（在预览图上点/拖）</label></p>
  <p style="margin:10px 0"><button class="btn" onclick="bootWrite()">⬆️ 写入机器</button>
  <button class="btn" onclick="bootRead()">📥 读取机器当前开机图</button></p>
  <pre id="bootLog" style="white-space:pre-wrap;color:var(--mut);font-size:13px"></pre></div>`;
 }
-function bootInit(){BOOT_DESIGNS.forEach((d,i)=>bootDraw(document.getElementById('bootCv'+i),d[1]));bootPick(0)}
+function bootInit(){BOOT_DESIGNS.forEach((d,i)=>bootDraw(document.getElementById('bootCv'+i),d[1]));bootPick(0);bootPixelInit()}
 let bootImg=null;
-function bootPick(i){bootSel=i;bootCustom=null;bootImg=null;
+function bootPick(i){bootSel=i;bootCustom=null;bootImg=null;bootSrc=null;
  BOOT_DESIGNS.forEach((d,j)=>document.getElementById('bootCard'+j).style.borderColor=j===i?'var(--acc)':'var(--line)');
  bootRender();}
 function bootRender(){
@@ -1063,7 +1083,8 @@ function bootRender(){
  document.getElementById('bootOyV').textContent=oy;
  document.getElementById('bootThV').textContent=th;
  const off=document.createElement('canvas');off.width=128;off.height=64;
- if(bootImg){const c=off.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,128,64);
+ if(bootSrc){off.getContext('2d').drawImage(bootSrc,0,0)}
+ else if(bootImg){const c=off.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,128,64);
   const k=Math.min(128/bootImg.width,64/bootImg.height),w=bootImg.width*k,h=bootImg.height*k;
   c.drawImage(bootImg,(128-w)/2,(64-h)/2,w,h);}
  else bootDraw(off,BOOT_DESIGNS[bootSel][1]);
@@ -1076,7 +1097,7 @@ function bootRender(){
   d.data[i]=d.data[i+1]=d.data[i+2]=g;d.data[i+3]=255}
  c.putImageData(d,0,0);}
 function bootUpload(inp){const f=inp.files[0];if(!f)return;
- const img=new Image();img.onload=()=>{bootImg=img;bootCustom=true;bootRender()};
+ const img=new Image();img.onload=()=>{bootImg=img;bootSrc=null;bootCustom=true;bootRender()};
  img.src=URL.createObjectURL(f);}
 function bootPack(){
  const c=document.getElementById('bootPrev').getContext('2d');
@@ -1297,7 +1318,7 @@ function packHtml(){
  <p class="note">勾选要写入的信道，点「填入信道列表」填到空信道位（先读取信道），再点「写入改动」。数据为公开资料整理，仅供参考，上中继以当地无线电管理机构公示为准；发射请遵守业余无线电法规。</p>
  <div id="packList" style="max-height:420px;overflow:auto"></div>
  <div style="margin-top:8px"><button class="btn" onclick="packApply()">✅ 填入信道列表</button>
- <button class="btn ghost" onclick="packAll(true)">全选</button><button class="btn ghost" onclick="packAll(false)">清空勾选</button><button class="btn ghost" onclick="packUpload()">⬆️ 上传我的信道分享</button></div>
+ <button class="btn ghost" onclick="packAll(true)">全选</button><button class="btn ghost" onclick="packAll(false)">清空勾选</button><button class="btn ghost" onclick="pendingApply()">🗺️ 填入地图选的中继</button><button class="btn ghost" onclick="packUpload()">⬆️ 上传我的信道分享</button></div>
  </div></div>`}
 function packToggle(){const b=document.getElementById('packBox');
  b.style.display=b.style.display==='none'?'block':'none';
@@ -1815,6 +1836,420 @@ async function blRead(){const{log}=modLog('bl');
   log('固件版本：'+v);log('编译功能位图（0x1FF0）：0x'+(b[0]|b[1]<<8).toString(16));
   log('✅ 只读查看完成，未写入任何数据');
  }catch(e){log('❌ '+e)}finally{await qsClose();}}
+// ===== v2.1.0 新增：中继地图 / 卫星过境 / 工具箱 / 体检 / 开机图增强 =====
+const CITY_GEO={"北京":[39.90,116.40],"天津":[39.13,117.20],"石家庄":[38.04,114.51],"太原":[37.87,112.55],"大同":[40.08,113.30],"呼和浩特":[40.84,111.75],"呼市":[40.84,111.75],"临河":[40.76,107.39],"沈阳":[41.80,123.43],"大连":[38.91,121.61],"丹东":[40.13,124.35],"长春":[43.89,125.32],"哈尔滨":[45.80,126.53],"大庆":[46.59,125.10],"上海":[31.23,121.47],"南京":[32.06,118.80],"无锡":[31.49,120.31],"苏州":[31.30,120.58],"南通":[31.98,120.89],"扬州":[32.39,119.41],"杭州":[30.27,120.15],"宁波":[29.87,121.55],"温州":[28.00,120.70],"平湖":[30.70,121.02],"合肥":[31.86,117.28],"宿州":[33.65,116.96],"福州":[26.08,119.30],"厦门":[24.48,118.09],"南昌":[28.68,115.86],"济南":[36.65,117.12],"青岛":[36.07,120.38],"日照":[35.42,119.53],"郑州":[34.75,113.63],"开封":[34.80,114.31],"新乡":[35.30,113.93],"安阳":[36.10,114.39],"武汉":[30.59,114.31],"襄阳":[32.01,112.12],"长沙":[28.23,112.94],"永州":[26.42,111.61],"广州":[23.13,113.26],"深圳":[22.54,114.06],"江门":[22.58,113.08],"湛江":[21.27,110.36],"桂林":[25.27,110.29],"钦州":[21.98,108.65],"海口":[20.04,110.32],"重庆":[29.56,106.55],"成都":[30.67,104.07],"贵阳":[26.65,106.63],"遵义":[27.73,106.93],"昆明":[25.04,102.71],"楚雄":[25.04,101.55],"拉萨":[29.65,91.10],"西安":[34.34,108.94],"宝鸡":[34.36,107.24],"榆林":[38.29,109.73],"兰州":[36.06,103.83],"西宁":[36.62,101.78],"银川":[38.49,106.23],"乌鲁木齐":[43.83,87.62],"喀什":[39.47,75.99]};
+const PROV_GEO={"北京":"北京","天津":"天津","河北":"石家庄","山西":"太原","内蒙古":"呼和浩特","辽宁":"沈阳","吉林":"长春","黑龙江":"哈尔滨","上海":"上海","江苏":"南京","浙江":"杭州","安徽":"合肥","福建":"福州","江西":"南昌","山东":"济南","河南":"郑州","湖北":"武汉","湖南":"长沙","广东":"广州","广西":"桂林","海南":"海口","重庆":"重庆","四川":"成都","贵州":"贵阳","云南":"昆明","西藏":"拉萨","陕西":"西安","甘肃":"兰州","青海":"西宁","宁夏":"银川","新疆":"乌鲁木齐"};
+const CHINA_OUTLINE=[[73.5,39.5],[74.9,37.2],[78.6,34.6],[80.3,32.5],[78.9,30.7],[80.3,30.2],[81.0,28.3],[84.3,28.2],[85.8,27.9],[88.1,27.9],[88.9,28.0],[92.0,27.8],[92.6,27.3],[95.0,29.3],[97.0,28.3],[97.6,27.9],[97.4,26.0],[98.7,24.1],[97.6,22.0],[99.1,21.5],[100.9,21.4],[101.8,22.0],[103.4,22.4],[104.8,22.5],[106.7,21.5],[108.1,21.6],[108.4,21.9],[110.1,20.1],[110.6,19.9],[110.9,20.9],[111.9,21.7],[113.9,22.2],[114.6,22.5],[116.7,23.3],[117.8,23.7],[118.1,24.6],[119.7,25.8],[120.2,26.9],[121.9,28.3],[121.6,29.9],[122.2,31.0],[121.0,32.5],[120.9,34.6],[122.5,37.4],[121.7,38.9],[124.4,40.1],[126.0,41.8],[128.2,42.0],[130.6,42.3],[131.0,44.0],[132.9,46.5],[134.8,48.4],[133.0,48.9],[130.8,47.6],[129.5,49.0],[127.5,49.6],[126.7,51.0],[124.9,53.3],[122.3,53.3],[121.0,52.8],[119.9,51.8],[118.9,50.2],[117.0,49.9],[115.7,50.3],[114.9,49.6],[112.7,49.9],[111.0,50.0],[109.8,49.8],[107.8,49.6],[106.7,49.7],[104.9,50.1],[102.6,50.2],[100.9,50.7],[98.9,50.6],[97.8,49.9],[96.0,49.2],[94.8,49.0],[92.8,49.2],[90.4,48.1],[88.4,47.9],[86.7,47.9],[85.0,48.0],[83.5,47.0],[82.4,45.9],[80.3,44.5],[79.9,42.4],[77.0,41.0],[74.5,40.0],[73.5,39.5]];
+function repeaterPoints(){
+ const pts=[];
+ for(const [prov,list] of CH_PACKS){if(prov==="全国通用")continue;
+  for(const c of list){
+   let geo=null;
+   for(const city in CITY_GEO){if(c[0].startsWith(city)){geo=CITY_GEO[city];break}}
+   if(!geo&&PROV_GEO[prov])geo=CITY_GEO[PROV_GEO[prov]];
+   if(geo)pts.push({prov,name:c[0],rx:c[1],tx:c[2],tone:c[3],lat:geo[0],lon:geo[1]});
+  }}
+ return pts;
+}
+function haversineKm(lat1,lon1,lat2,lon2){
+ const R=6371,dLa=(lat2-lat1)*Math.PI/180,dLo=(lon2-lon1)*Math.PI/180;
+ const a=Math.sin(dLa/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLo/2)**2;
+ return 2*R*Math.asin(Math.sqrt(a));
+}
+let mapSel=null,mapUser=null;
+function mapHtml(){
+ return `<div class="panel"><h3>🗺️ 中继地图</h3>
+ <p class="note">本站信道包里的中继按城市位置标在地图上（位置为城市级示意，不是中继台精确坐标）。点地图上的点或下方列表选中，加入信道列表后去「信道写入」模块读取机器、填入空位再写入。数据为公开资料整理，仅供参考，上中继以当地公示为准。</p>
+ <p style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+ <button class="btn" onclick="mapLocate()">📍 用我的位置排序</button>
+ <span>或手动填 纬度 <input id="mapLat" style="width:90px" placeholder="31.81"> 经度 <input id="mapLon" style="width:90px" placeholder="119.97"></span>
+ <button class="btn ghost" onclick="mapManual()">按此位置排序</button>
+ <input id="mapSearch" placeholder="🔍 搜城市/中继名" style="flex:1;min-width:140px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit" oninput="mapRenderList()">
+ </p>
+ <canvas id="mapCv" width="900" height="620" style="width:100%;height:auto;background:var(--card2);border:1px solid var(--line);border-radius:12px;cursor:pointer"></canvas>
+ <div id="mapInfo" style="margin:10px 0"></div>
+ <div id="mapList" style="max-height:420px;overflow:auto"></div></div>`;
+}
+function mapProj(lon,lat,w,h){return [(lon-72)/(136-72)*w,(55-lat)/(55-17)*h]}
+function mapDraw(){
+ const cv=document.getElementById('mapCv');if(!cv)return;
+ const c=cv.getContext('2d'),w=cv.width,h=cv.height;
+ c.clearRect(0,0,w,h);
+ c.strokeStyle='rgba(120,140,180,.18)';c.lineWidth=1;
+ for(let lon=75;lon<=135;lon+=10){const [x]=mapProj(lon,30,w,h);c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();
+  c.fillStyle='rgba(140,155,185,.8)';c.font='11px sans-serif';c.fillText(lon+'°E',x+3,14)}
+ for(let lat=20;lat<=50;lat+=10){const [,y]=mapProj(100,lat,w,h);c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();
+  c.fillStyle='rgba(140,155,185,.8)';c.fillText(lat+'°N',4,y-3)}
+ c.beginPath();
+ CHINA_OUTLINE.forEach((p,i)=>{const [x,y]=mapProj(p[0],p[1],w,h);i?c.lineTo(x,y):c.moveTo(x,y)});
+ c.closePath();c.fillStyle='rgba(255,176,32,.07)';c.fill();
+ c.strokeStyle='rgba(255,176,32,.55)';c.lineWidth=1.6;c.stroke();
+ const pts=repeaterPoints();
+ for(const p of pts){
+  const [x,y]=mapProj(p.lon,p.lat,w,h);
+  const kmPerDegLat=111,pxPerDeg=h/(55-17);
+  const r=30/kmPerDegLat*pxPerDeg;
+  c.beginPath();c.arc(x,y,r,0,7);c.fillStyle='rgba(61,220,132,.10)';c.fill();
+  c.beginPath();c.arc(x,y,mapSel===p?6:4,0,7);
+  c.fillStyle=mapSel===p?'#ffb020':'#3ddc84';c.fill();
+  c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=1;c.stroke();
+ }
+ if(mapUser){
+  const [x,y]=mapProj(mapUser[1],mapUser[0],w,h);
+  c.beginPath();c.arc(x,y,7,0,7);c.fillStyle='#4da3ff';c.fill();
+  c.strokeStyle='#fff';c.lineWidth=2;c.stroke();
+  c.fillStyle='#4da3ff';c.font='bold 13px sans-serif';c.fillText('你',x+10,y+4);
+ }
+ c.fillStyle='rgba(140,155,185,.95)';c.font='12px sans-serif';
+ c.fillText('绿点=中继（圈≈30km示意覆盖） 蓝点=你的位置',12,h-12);
+}
+function mapRenderList(){
+ const q=(document.getElementById('mapSearch')?.value||'').trim();
+ let pts=repeaterPoints();
+ if(mapUser)pts.forEach(p=>p.dist=haversineKm(mapUser[0],mapUser[1],p.lat,p.lon));
+ if(q)pts=pts.filter(p=>(p.prov+p.name).includes(q));
+ pts.sort((a,b)=>mapUser?a.dist-b.dist:(a.prov+a.name).localeCompare(b.prov+b.name,'zh'));
+ const el=document.getElementById('mapList');if(!el)return;
+ el.innerHTML=pts.map(p=>{
+  const idx=repeaterPoints().indexOf(p);
+  return `<div style="display:flex;gap:10px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line);flex-wrap:wrap">
+  <b style="min-width:110px">${p.name}</b><span class="note">${p.prov}</span>
+  <span>RX ${p.rx.toFixed(4)}${p.tx!==p.rx?' · TX '+p.tx.toFixed(4):''}${p.tone?' · 亚音 '+p.tone:''}</span>
+  ${mapUser?`<span style="color:var(--acc);font-weight:700">${p.dist<1?p.dist.toFixed(2):Math.round(p.dist)} km</span>`:''}
+  <button class="btn ghost" style="margin-left:auto" onclick="mapAdd(${idx})">➕ 加入信道</button></div>`}).join('')
+  ||'<p class="note">没找到，换个关键词试试。</p>';
+}
+function mapSelect(p){
+ mapSel=p;mapDraw();
+ const dist=mapUser?` · 离你约 ${Math.round(haversineKm(mapUser[0],mapUser[1],p.lat,p.lon))} km`:'';
+ document.getElementById('mapInfo').innerHTML=
+  `<div class="panel" style="margin:0"><b>${p.name}</b>（${p.prov}） RX ${p.rx.toFixed(4)} MHz${p.tx!==p.rx?' · TX '+p.tx.toFixed(4)+' MHz':''}${p.tone?' · 发射亚音 '+p.tone+' Hz':''}${dist}
+  <button class="btn" style="margin-left:12px" onclick="mapAdd(${repeaterPoints().indexOf(p)})">➕ 加入信道列表</button></div>`;
+}
+function mapAdd(idx){
+ const p=repeaterPoints()[idx];if(!p)return;
+ let pend=[];try{pend=JSON.parse(localStorage.getItem('qcmh-pending-ch')||'[]')}catch(e){}
+ if(!pend.some(x=>x[0]===p.name&&x[1]===p.rx))pend.push([p.name.slice(0,6),p.rx,p.tx,p.tone]);
+ try{localStorage.setItem('qcmh-pending-ch',JSON.stringify(pend))}catch(e){}
+ if(confirm('已加入待写列表（共 '+pend.length+' 个）。现在去「信道写入」模块吗？进去先点「读取信道」，再点「填入地图选的中继」。'))openModule(3);
+}
+function pendingApply(){
+ const{log}=modLog('ch');
+ if(!chData){log('❌ 先点「读取信道」，再填入地图选的中继');return}
+ let pend=[];try{pend=JSON.parse(localStorage.getItem('qcmh-pending-ch')||'[]')}catch(e){}
+ if(!pend.length){log('❌ 待写列表是空的，先去「中继地图」选几个');return}
+ let n=0;
+ for(const c of pend){
+  let slot=-1;
+  for(let i=0;i<200;i++){if(!document.getElementById('chR'+i).value.trim()){slot=i;break}}
+  if(slot<0){log('⚠️ 信道位已满，填入 '+n+' 个');return}
+  document.getElementById('chN'+slot).value=c[0];
+  document.getElementById('chR'+slot).value=(+c[1]).toFixed(5);
+  document.getElementById('chT'+slot).value=(+c[2]).toFixed(5);
+  if(c[3]){document.getElementById('chTT'+slot).value='1';
+   document.getElementById('chTC'+slot).value=(+c[3]).toFixed(1)}
+  n++}
+ try{localStorage.removeItem('qcmh-pending-ch')}catch(e){}
+ log('✅ 已填入地图选的 '+n+' 个中继到空位，检查后点「写入改动」');
+}
+function mapLocate(){
+ if(!navigator.geolocation){alert('这个浏览器不支持定位，手动填经纬度吧');return}
+ navigator.geolocation.getCurrentPosition(pos=>{
+  mapUser=[pos.coords.latitude,pos.coords.longitude];
+  document.getElementById('mapLat').value=mapUser[0].toFixed(4);
+  document.getElementById('mapLon').value=mapUser[1].toFixed(4);
+  mapDraw();mapRenderList();
+ },err=>alert('定位失败：'+err.message+'。可以手动填经纬度。'));
+}
+function mapManual(){
+ const la=parseFloat(document.getElementById('mapLat').value),
+       lo=parseFloat(document.getElementById('mapLon').value);
+ if(!(la>0&&la<60&&lo>60&&lo<145)){alert('经纬度填得不对，纬度如 31.81，经度如 119.97');return}
+ mapUser=[la,lo];mapDraw();mapRenderList();
+}
+function mapInit(){
+ mapDraw();mapRenderList();
+ const cv=document.getElementById('mapCv');
+ cv.onclick=e=>{
+  const r=cv.getBoundingClientRect();
+  const mx=(e.clientX-r.left)/r.width*cv.width,my=(e.clientY-r.top)/r.height*cv.height;
+  let best=null,bd=1e9;
+  for(const p of repeaterPoints()){
+   const [x,y]=mapProj(p.lon,p.lat,cv.width,cv.height);
+   const d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;best=p}}
+  if(best&&bd<900)mapSelect(best);
+ };
+}
+// ===== 卫星过境 =====
+let passTle=null;
+function passHtml(){
+ return `<div class="panel"><h3>🛰️ 卫星过境计算</h3>
+ <p class="note">选卫星、填你的位置，算未来 7 天的过境：升起/落下时间与方向、最高仰角，还有多普勒修正后的下行频率（升起时偏高、过顶居中、落下偏低，照着表调）。国际空间站 SSTV 活动下行 437.550 MHz 也能用这个算。星历自动拉取最新 TLE，计算在本页完成。</p>
+ <p style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+ <select id="passSat" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit">
+ <option value="25544|437.550|ISS 国际空间站（SSTV 437.550）">ISS 国际空间站 · SSTV 437.550</option>
+ ${SAT_PRESETS.map(p=>`<option value="${p[1]}|${p[3]}|${p[0]}">${p[0]} · 下行 ${p[3]}</option>`).join('')}
+ </select>
+ <span>纬度 <input id="passLat" style="width:90px" placeholder="31.81"> 经度 <input id="passLon" style="width:90px" placeholder="119.97"></span>
+ <button class="btn ghost" onclick="passLocate()">📍 定位</button>
+ <button class="btn" onclick="passCalc()">🧮 计算过境</button></p>
+ <div id="passOut"></div></div>`;
+}
+function passLocate(){
+ if(!navigator.geolocation){alert('这个浏览器不支持定位，手动填经纬度吧');return}
+ navigator.geolocation.getCurrentPosition(pos=>{
+  document.getElementById('passLat').value=pos.coords.latitude.toFixed(4);
+  document.getElementById('passLon').value=pos.coords.longitude.toFixed(4);
+ },err=>alert('定位失败：'+err.message));
+}
+function loadScriptOnce(src){
+ return new Promise((res,rej)=>{
+  if(document.querySelector('script[src="'+src+'"]'))return res();
+  const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej('加载失败 '+src);
+  document.head.appendChild(s)});
+}
+function azName(az){
+ const names=['北','东北','东','东南','南','西南','西','西北'];
+ return names[Math.round(((az%360)+360)%360/45)%8];
+}
+async function passCalc(){
+ const out=document.getElementById('passOut');
+ const la=parseFloat(document.getElementById('passLat').value),
+       lo=parseFloat(document.getElementById('passLon').value);
+ if(!(la>-90&&la<90&&lo>-180&&lo<180)){out.innerHTML='<p class="note">❌ 先填经纬度，或点「定位」。</p>';return}
+ const [norad,freqS,name]=document.getElementById('passSat').value.split('|');
+ const freq=parseFloat(freqS);
+ out.innerHTML='<p class="note">正在拉星历并计算…</p>';
+ try{
+  await loadScriptOnce('https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js');
+  if(!passTle){
+   const txt=await(await fetch('/api/tle')).text();
+   const lines=txt.split('\n');passTle={};
+   for(let i=0;i+2<lines.length;i++){
+    if(lines[i+1]&&lines[i+1][0]==='1'&&lines[i+2]&&lines[i+2][0]==='2')
+     passTle[lines[i+1].slice(2,7).trim()]=[lines[i+1],lines[i+2]]}
+  }
+  const tle=passTle[norad];
+  if(!tle)throw '星历里没找到这颗星，稍后再试';
+  const satrec=satellite.twoline2satrec(tle[0],tle[1]);
+  const obs={latitude:la*Math.PI/180,longitude:lo*Math.PI/180,height:0.05};
+  const lookAt=date=>{
+   const pv=satellite.propagate(satrec,date);
+   if(!pv||!pv.position)return null;
+   const gmst=satellite.gstime(date);
+   const ecf=satellite.eciToEcf(pv.position,gmst);
+   const look=satellite.ecfToLookAngles(obs,ecf);
+   return {el:look.elevation*180/Math.PI,az:look.azimuth*180/Math.PI,range:look.rangeSat};
+  };
+  const now=Date.now(),step=30000,passes=[];
+  let cur=null,prev=null;
+  for(let t=now;t<now+7*86400000;t+=step){
+   const d=new Date(t),lk=lookAt(d);
+   if(!lk)continue;
+   if(lk.el>0){
+    if(!cur)cur={rise:t,riseAz:lk.az,maxEl:lk.el,maxT:t,pts:[]};
+    if(lk.el>cur.maxEl){cur.maxEl=lk.el;cur.maxT=t}
+    cur.set=t;cur.setAz=lk.az;cur.pts.push([t,lk]);
+   }else if(cur){
+    if(cur.maxEl>=10)passes.push(cur);
+    cur=null;
+   }
+   prev=lk;
+  }
+  if(cur&&cur.maxEl>=10)passes.push(cur);
+  const fmt=t=>{const d=new Date(t);
+   return (d.getMonth()+1)+'月'+d.getDate()+'日 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  const doppler=(t)=>{
+   const a=lookAt(new Date(t-5000)),b=lookAt(new Date(t+5000));
+   if(!a||!b)return freq;
+   const rangeRate=(b.range-a.range)/10; // km/s，负=接近
+   return freq*(1-rangeRate/299792.458);
+  };
+  if(!passes.length){out.innerHTML='<p class="note">未来 7 天没有仰角 10° 以上的过境，换颗星试试。</p>';return}
+  out.innerHTML=`<p class="note"><b>${name}</b> 未来 7 天共 ${passes.length} 趟可用过境（仰角≥10°），时间是你的本地时间。下行频率已按多普勒修正：升起时调高一点、过顶调标称、落下调低一点。</p>`
+   +passes.slice(0,14).map(p=>`<div style="display:flex;gap:12px;flex-wrap:wrap;padding:8px;border-bottom:1px solid var(--line);align-items:center">
+    <b>${fmt(p.rise)}</b><span>${azName(p.riseAz)}升起 → ${azName(p.setAz)}落下</span>
+    <span>最高仰角 <b style="color:var(--acc)">${Math.round(p.maxEl)}°</b>（${fmt(p.maxT)}）</span>
+    <span>时长约 ${Math.max(1,Math.round((p.set-p.rise)/60000))} 分钟</span>
+    <span>频率 ${doppler(p.rise).toFixed(3)} → <b>${freq.toFixed(3)}</b> → ${doppler(p.set).toFixed(3)} MHz</span></div>`).join('');
+ }catch(e){out.innerHTML='<p class="note">❌ 计算失败：'+e+'</p>'}
+}
+// ===== 工具箱 =====
+function toolboxHtml(){
+ return `<div class="panel"><h3>🧰 无线电小工具箱</h3>
+ <h4 style="margin:14px 0 6px">📏 天线长度计算</h4>
+ <p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">频率 <input id="tbFreq" style="width:100px" value="439.500"> MHz
+ 缩短系数 <input id="tbVf" style="width:70px" value="0.95">
+ <button class="btn" onclick="tbAntenna()">计算</button> <span id="tbAntOut"></span></p>
+ <h4 style="margin:18px 0 6px">🌐 网格定位（Maidenhead）</h4>
+ <p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">纬度 <input id="tbLat" style="width:100px" placeholder="31.81">
+ 经度 <input id="tbLon" style="width:100px" placeholder="119.97">
+ <button class="btn" onclick="tbGrid()">转网格</button> <span id="tbGridOut"></span></p>
+ <p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">网格 <input id="tbGridIn" style="width:100px" placeholder="OM92xx">
+ <button class="btn ghost" onclick="tbGridBack()">转经纬度</button> <span id="tbGridBackOut"></span></p>
+ <h4 style="margin:18px 0 6px">🎵 摩尔斯电码练习</h4>
+ <p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="tbMorse" style="flex:1;min-width:180px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:inherit" value="CQ CQ DE QCMH">
+ 速度 <input id="tbWpm" style="width:60px" value="15"> WPM
+ <button class="btn" onclick="tbMorsePlay()">▶ 播放</button></p>
+ <p id="tbMorseOut" style="font-family:monospace;font-size:16px;letter-spacing:2px"></p>
+ <h4 style="margin:18px 0 6px">🔢 亚音 / 数字亚音速查</h4>
+ <p class="note">CTCSS（Hz）：${CTCSS.map(c=>(c/10).toFixed(1)).join(' · ')}</p>
+ <p class="note">DCS：${DCS.map(c=>c.toString(8).padStart(3,'0')).join(' · ')}</p>
+ </div>`;
+}
+function tbAntenna(){
+ const f=parseFloat(document.getElementById('tbFreq').value),
+       vf=parseFloat(document.getElementById('tbVf').value)||0.95;
+ if(!(f>0))return;
+ const lam=299.792458/f*vf; // 米
+ document.getElementById('tbAntOut').innerHTML=
+  `波长 ${lam.toFixed(2)} m · <b>1/4波长 ${(lam/4*100).toFixed(1)} cm</b> · 1/2波长 ${(lam/2*100).toFixed(1)} cm · 5/8波长 ${(lam*5/8*100).toFixed(1)} cm`;
+}
+function tbGrid(){
+ const la=parseFloat(document.getElementById('tbLat').value),
+       lo=parseFloat(document.getElementById('tbLon').value);
+ if(!(la>-90&&la<90&&lo>-180&&lo<180))return;
+ let x=lo+180,y=la+90,g='';
+ g+=String.fromCharCode(65+Math.floor(x/20))+String.fromCharCode(65+Math.floor(y/10));
+ x%=20;y%=10;
+ g+=Math.floor(x/2)+''+Math.floor(y);
+ x%=2;y%=1;
+ g+=String.fromCharCode(97+Math.floor(x/(2/24)))+String.fromCharCode(97+Math.floor(y/(1/24)));
+ document.getElementById('tbGridOut').innerHTML='网格 <b style="font-size:18px">'+g+'</b>';
+}
+function tbGridBack(){
+ const g=document.getElementById('tbGridIn').value.trim();
+ if(!/^[A-Ra-r]{2}\d{2}([A-Xa-x]{2})?$/.test(g)){
+  document.getElementById('tbGridBackOut').textContent='格式不对，如 OM92xx';return}
+ let lo=(g[0].toUpperCase().charCodeAt(0)-65)*20-180+(+g[2])*2;
+ let la=(g[1].toUpperCase().charCodeAt(0)-65)*10-90+(+g[3]);
+ if(g.length===6){
+  lo+=(g[4].toLowerCase().charCodeAt(0)-97)*(2/24)+1/24;
+  la+=(g[5].toLowerCase().charCodeAt(0)-97)*(1/24)+0.5/24;
+ }else{lo+=1;la+=0.5}
+ document.getElementById('tbGridBackOut').innerHTML=
+  `约纬度 <b>${la.toFixed(3)}</b>，经度 <b>${lo.toFixed(3)}</b>（格子中心）`;
+}
+const MORSE={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.','/':'-..-.','?':'..--..','.':'.-.-.-'};
+let morseCtx=null;
+function tbMorsePlay(){
+ const txt=document.getElementById('tbMorse').value.toUpperCase();
+ const wpm=Math.max(5,Math.min(40,parseFloat(document.getElementById('tbWpm').value)||15));
+ const unit=1.2/wpm;
+ document.getElementById('tbMorseOut').textContent=
+  txt.split('').map(ch=>ch===' '?'/':(MORSE[ch]||'')).join(' ');
+ morseCtx=morseCtx||new (window.AudioContext||window.webkitAudioContext)();
+ let t=morseCtx.currentTime+0.1;
+ for(const ch of txt){
+  if(ch===' '){t+=unit*4;continue}
+  const code=MORSE[ch];if(!code)continue;
+  for(const s of code){
+   const dur=s==='.'?unit:unit*3;
+   const o=morseCtx.createOscillator(),g=morseCtx.createGain();
+   o.frequency.value=650;o.connect(g);g.connect(morseCtx.destination);
+   g.gain.setValueAtTime(0.0001,t);
+   g.gain.exponentialRampToValueAtTime(0.25,t+0.005);
+   g.gain.setValueAtTime(0.25,t+dur-0.005);
+   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+   o.start(t);o.stop(t+dur+0.02);
+   t+=dur+unit;
+  }
+  t+=unit*2;
+ }
+}
+// ===== 刷机前体检 =====
+async function runHealth(){
+ const out=document.getElementById('healthOut');
+ out.innerHTML='<p class="note">体检中：连接机器、读固件版本、探测扩容、检查校准区和信道…（只读，不写任何数据）</p>';
+ const lines=[];
+ const add=(ok,txt)=>lines.push(`<div style="padding:6px 0;border-bottom:1px solid var(--line)">${ok===true?'✅':ok===false?'❌':'⚠️'} ${txt}</div>`);
+ try{
+  await qsConnect(()=>{});
+  const v=await qsHello(()=>{});
+  add(true,'连接正常，固件版本：<b>'+v+'</b>');
+  const m=v.match(/LOSEHU\d+(HS|H|EK|K|E)?/i);
+  if(m){const suf=(m[1]||'').toUpperCase();
+   add(true,'机型推断：泉盛 K5/K6 老版（DP32G030）LOSEHU '+(suf?suf+' 版':'未扩容版')+
+    '，内存 '+(suf==='H'||suf==='HS'?'512KB 扩容':suf==='K'||suf==='EK'?'256KB 扩容':'未扩容 8KB'));
+  }else if(/F4HWN|egzumer/i.test(v))add(true,'机型推断：泉盛 K5/K6 老版，第三方英文固件');
+  else if(/^[\d.]+$/.test(v.trim()))add(null,'官方固件，协议不报扩容状态；刷 LOSEHU H 版前先确认硬件是 512KB 扩容版');
+  else add(null,'固件版本不认识，刷机前务必核对机型与硬件版本');
+  try{await qsEeReadExt(0x2080,16);add(true,'扩展 EEPROM 可读：扩容版中文功能（开机图/字库）可用')}
+  catch(e){add(null,'扩展 EEPROM 无响应：未扩容、非 LOSEHU 扩容固件，或官方固件（开机图/字库不可用属正常）')}
+  const calib=await eeReadRange(0x1e00,0x200);
+  const ff=calib.filter(b=>b===0xff).length;
+  if(ff===512)add(false,'校准区全是空白（0xFF）：校准可能已丢失，发射功率/频率可能不准；有校准备份就去「备份/还原」恢复，没有就别乱刷了');
+  else add(true,'校准区有数据（512 字节里空白 '+ff+' 字节），刷机前记得一键全量备份');
+  const chans=await eeReadRange(0,0xc80);
+  let used=0;
+  for(let i=0;i<200;i++){const rx=(chans[i*16]|chans[i*16+1]<<8|chans[i*16+2]<<16|chans[i*16+3]<<24)>>>0;
+   if(rx!==0xffffffff)used++}
+  add(true,'信道：200 个位置已用 '+used+' 个');
+  add(null,'体检只是只读检查，多一层确认，不能保证刷机万无一失；最后一步永远是：先备份、核对硬件版本、再刷');
+ }catch(e){
+  add(false,'体检中断：'+e+'。检查：机器正常开机（不是刷机模式）、写频线插到底、浏览器弹窗选对串口');
+ }
+ out.innerHTML='<div class="panel" style="margin:10px 0"><h4 style="margin:0 0 6px">🩺 体检报告</h4>'+lines.join('')+'</div>';
+}
+// ===== 开机图增强：文字 / 二维码 / 像素编辑 =====
+let bootSrc=null;
+function bootTextGen(){
+ const txt=document.getElementById('bootText').value.trim();
+ if(!txt){alert('先输入文字，如呼号或名字');return}
+ const off=document.createElement('canvas');off.width=128;off.height=64;
+ const c=off.getContext('2d');
+ c.fillStyle='#fff';c.fillRect(0,0,128,64);c.fillStyle='#000';c.textAlign='center';
+ const lines=txt.split('\n').filter(x=>x.trim()).slice(0,3);
+ const size=lines.length===1?30:lines.length===2?22:16;
+ c.font='bold '+size+'px sans-serif';
+ lines.forEach((ln,i)=>c.fillText(ln,64,32+(i-(lines.length-1)/2)*(size+6)+size/3));
+ bootSrc=off;bootImg=null;bootCustom=true;bootRender();
+}
+async function bootQrGen(){
+ const txt=document.getElementById('bootQr').value.trim();
+ if(!txt){alert('先输入二维码内容，如抖音主页链接');return}
+ try{
+  await loadScriptOnce('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js');
+  const holder=document.createElement('div');
+  new QRCode(holder,{text:txt,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
+  const img=holder.querySelector('img,canvas');
+  const draw=()=>{
+   const off=document.createElement('canvas');off.width=128;off.height=64;
+   const c=off.getContext('2d');
+   c.fillStyle='#fff';c.fillRect(0,0,128,64);
+   c.imageSmoothingEnabled=false;
+   c.drawImage(img,32,0,64,64);
+   bootSrc=off;bootImg=null;bootCustom=true;bootRender();
+  };
+  if(img.tagName==='IMG'&&!img.complete)img.onload=draw;else draw();
+ }catch(e){alert('二维码生成失败：'+e)}
+}
+function bootPixelInit(){
+ const cv=document.getElementById('bootPrev');if(!cv||cv._pixInit)return;
+ cv._pixInit=true;
+ let drawing=false,paintBlack=true;
+ const pos=e=>{
+  const r=cv.getBoundingClientRect();
+  return [Math.floor((e.clientX-r.left)/r.width*128),
+          Math.floor((e.clientY-r.top)/r.height*64)];
+ };
+ const paint=e=>{
+  if(!document.getElementById('bootPixMode')?.checked)return;
+  const [x,y]=pos(e);if(x<0||x>127||y<0||y>63)return;
+  const c=cv.getContext('2d');
+  c.fillStyle=paintBlack?'#000':'#fff';c.fillRect(x,y,1,1);
+  bootCustom=true;
+ };
+ cv.addEventListener('pointerdown',e=>{
+  if(!document.getElementById('bootPixMode')?.checked)return;
+  const [x,y]=pos(e);
+  const d=cv.getContext('2d').getImageData(x,y,1,1).data;
+  paintBlack=d[0]>=128;drawing=true;paint(e);
+ });
+ cv.addEventListener('pointermove',e=>{if(drawing)paint(e)});
+ window.addEventListener('pointerup',()=>drawing=false);
+}
+
 applyLang();
 </script>
 </body>
